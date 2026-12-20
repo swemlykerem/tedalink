@@ -1,8 +1,13 @@
+import { assistantName } from "@/features/assistant/messages";
+
 export const messages = {
   greeting: "İyi çalışmalar",
   overviewError: "Sipariş özeti yüklenemedi.",
   plan: "B planı bul",
   planLink: "B planını gör",
+  planPlaced: (supplier: string, qty: string, date: string) =>
+    `B planı siparişi verildi · ${supplier} · ${qty} · teslim ${date}`,
+  trackOrder: "Siparişi izle",
   materials: "Malzemeler",
   late: "Geciken siparişler",
   basket: "Talep sepeti",
@@ -17,7 +22,7 @@ export const messages = {
   quote: "Teklif gerekli",
   noPlan: "Bu ihtiyaç için alternatif bulunamadı.",
   planError: "B planı yüklenemedi.",
-  assistant: "B Planı Asistanı",
+  assistant: assistantName,
   assistantTitle: "Cümleni yaz, B planını gör",
   assistantText: "Malzemeyi, miktarı ve tarihi yaz. Süreyi ve toplam maliyeti karşılaştır.",
   compareTitle: "Malzemeyi tedarikçiler arasında karşılaştır",

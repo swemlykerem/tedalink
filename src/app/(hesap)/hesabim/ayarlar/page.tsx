@@ -44,6 +44,7 @@ function Settings({ initial, reload }: SettingsProps) {
   const { me } = useMember();
   const editable = canManage(me.role);
   const [settings, setSettings] = useState(initial);
+  const sector = settings.company.sector?.trim();
   const [cost, setCost] = useState(String(initial.company.downtimeCostPerDayTry));
   const [invalid, setInvalid] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -85,7 +86,10 @@ function Settings({ initial, reload }: SettingsProps) {
         <dl className="space-y-4">
           <div>
             <dt className="text-xs text-muted">{m.name}</dt>
-            <dd className="mt-1 font-medium">{settings.company.name}</dd>
+            <dd className="mt-1 font-medium">
+              {settings.company.name}
+              {sector && <span className="mt-1 block text-xs font-normal text-muted">{sector}</span>}
+            </dd>
           </div>
           <div>
             <dt className="text-xs text-muted">{m.city}</dt>

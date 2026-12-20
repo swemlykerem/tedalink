@@ -4,6 +4,11 @@ import { expect, it } from "vitest";
 import type { CapacityEntry, SupplierScore } from "@/domain/types";
 import type { SupplierDetailResponse, SupplierListItem } from "@/lib/api-types";
 import { MaterialsTable } from "./MaterialsTable";
+import { SupplierCard } from "./SupplierCard";
+import { SupplierDetail } from "./SupplierDetailPage";
+import { getSupplierDetail, getSuppliers } from "@/server/queries";
+import type { Dataset } from "@/domain/types";
+import seed from "../../../data/dataset.json";
 import { ScoreCard, ScoreCell } from "./Scores";
 import { capacityLines, filterSuppliers, scoreBars } from "./display";
 import { approvals, confidence, disputeStatuses, relations } from "./messages";
@@ -80,6 +85,28 @@ it("orders and limits the supplied weeks and preserves declared zero capacity", 
   expect(capacityLines([], "koli")).toEqual([]);
 });
 
+it("labels a subcontractor on both the supplier card and detail page", () => {
+  const data = structuredClone(seed) as Dataset;
+  const supplier = getSuppliers(data).items.find(item => item.companyType === "subcontractor")!;
+  const detail = getSupplierDetail(data, supplier.id);
+  expect(renderToStaticMarkup(createElement(SupplierCard, { supplier }))).toContain("Fason işleyici");
+  expect(renderToStaticMarkup(createElement(SupplierDetail, { ...detail, reload: () => {} })))
+    .toContain("Fason işleyici");
+});
+
+it("only titles a populated product section and keeps company information", () => {
+  const detail = getSupplierDetail(structuredClone(seed) as Dataset, "s-inegol-ambalaj");
+  const render = (capabilities: string[], materials = detail.materials) =>
+    renderToStaticMarkup(createElement(SupplierDetail, {
+      ...detail, supplier: { ...detail.supplier, capabilities }, materials, reload: () => {},
+    }));
+  expect(render([])).not.toContain("Ürün ve hizmetler");
+  expect(render([])).toContain("Firma bilgileri");
+  expect(render(["baski"], [])).not.toContain("Ürün ve hizmetler");
+  expect(render(["baski"])).toContain("Ürün ve hizmetler");
+  expect(render(["baski"])).toContain("Baskı");
+});
+
 it("keeps missing prices distinct from free materials", () => {
   const html = renderToStaticMarkup(createElement(MaterialsTable, {
     materials: [null, 0].map<SupplierDetailResponse["materials"][number]>((lastUnitPriceTry, index) => ({
@@ -93,7 +120,8 @@ it("keeps missing prices distinct from free materials", () => {
   expect(html).toContain("3 iş günü");
   expect(html).toContain('href="/malzeme/0"');
   expect(html).toContain('href="/malzeme/1"');
-  expect(html.match(/Malzemelerini gör/g)).toHaveLength(2);
+  expect(html.match(/>Malzemeyi gör<\/a>/g)).toHaveLength(2);
+  expect(html).toContain('aria-label="Malzemeyi gör · Koli"');
   expect(html.match(/0 TL/g)).toHaveLength(1);
   expect(html).toContain(">—<");
 });

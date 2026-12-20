@@ -1,11 +1,13 @@
 // The sidebar assistant without Claude (no key, no connection, spend cap reached): a few
 // keyword-matched answers from the same lookups, so the demo never goes silent.
 import type { Dataset } from "@/domain/types";
+import { assistantName } from "@/features/assistant/messages";
+import { messages as risk } from "@/features/risk/messages";
 import type { ChatRole } from "@/lib/api-types";
 import { lookupBuyerRequests, lookupMyPortal, lookupOverview, lookupPlanB, lookupSuppliers } from "./chat-tools";
 import { normalizeTr, parseRequestByRules } from "./parse-fallback";
 import { mentionedTroubleSupplier } from "../recommend";
-import { formatDateTr, formatTryTr } from "./text";
+import { formatDateTr } from "./text";
 
 const has = (text: string, ...words: string[]) => words.some((word) => text.includes(word));
 const numberTr = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
@@ -39,13 +41,13 @@ async function buyerAnswer(data: Dataset, question: string, text: string): Promi
         parsed.neededBy === null && "tarihi",
       ].filter(Boolean);
       return `B planı için ${missing.join(", ")} da yazar mısın? Örnek: “23 Aralık'a kadar 2.000 koli”. ` +
-        "İstersen [B Planı Asistanı](/assistant) sayfasından da arayabilirsin.";
+        `İstersen [${assistantName}](/assistant) sayfasından da arayabilirsin.`;
     }
     const excludeSupplierId = mentionedTroubleSupplier(data, question, parsed.materialId) ?? null;
     const plan = await lookupPlanB(data, {
       materialId: parsed.materialId, qty: parsed.qty, neededBy: parsed.neededBy, excludeSupplierId,
     });
-    if (!("summary" in plan)) return "Bu ihtiyaç için öneri hesaplanamadı. [B Planı Asistanı](/assistant) sayfasını dene.";
+    if (!("summary" in plan)) return `Bu ihtiyaç için öneri hesaplanamadı. [${assistantName}](/assistant) sayfasını dene.`;
     return `${plan.summary} [Tüm sonuçları gör](${plan.link})`;
   }
 
@@ -77,11 +79,10 @@ async function buyerAnswer(data: Dataset, question: string, text: string): Promi
   if (has(text, "gecik", "risk", "dikkat", "acil", "sipariş", "bugün", "durum")) {
     const overview = lookupOverview(data);
     if (overview.ordersNeedingAttention.length === 0) return "Şu an dikkat isteyen bir sipariş yok.";
-    const lines = overview.ordersNeedingAttention.slice(0, 3).map(
-      (o) => `- ${o.supplierName}: ${n(o.qty)} ${o.unit} ${o.material}, söz ${formatDateTr(o.promised)}. ${o.reason} [B planı](${o.planBLink})`,
+    const lines = overview.ordersNeedingAttention.map(
+      (o) => `- ${o.supplierName} · ${n(o.qty)} ${o.unit} ${o.material} · ${formatDateTr(o.promised)}. ${o.reason} [B planı](${o.planBLink})`,
     );
-    return `${overview.ordersNeedingAttention.length} sipariş dikkat istiyor; risk altındaki tutar ` +
-      `${formatTryTr(overview.atRiskValueTry)}.\n${lines.join("\n")}`;
+    return `${risk.headline(overview.attentionCount)}.\n${lines.join("\n")}`;
   }
 
   return `Merhaba! Siparişlerin, tedarikçilerin ve B planı hakkında soru sorabilirsin. ${BUYER_HELP}`;

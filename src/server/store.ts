@@ -1,11 +1,13 @@
-import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { addDays, mondayOf } from "@/domain/dates";
 import { planDates } from "@/domain/production";
+import { validPrice, type ReplyDetails } from "@/features/requests/replies";
 import type { ProductInput } from "@/lib/api-types";
 import type {
   AvailabilityRequest, CapacityEntry, Dispute, DisputeStatus, IsoDate, ProductionEntry, StockLevel,
 } from "@/domain/types";
 import { database, type Database } from "./db/client";
+import { rejectionText } from "./db/dispute";
 import { requestRecord, visibleMaterials, visibleSuppliers, type Scope } from "./db/dataset";
 import * as t from "./db/schema";
 import { seedDemo } from "./db/seed";
@@ -65,7 +67,7 @@ export async function createAvailabilityRequest(scope: Scope, input: RequestInpu
   });
 }
 
-interface AvailabilityResponse {
+interface AvailabilityResponse extends ReplyDetails {
   status: "confirmed" | "declined";
   confirmedQty?: number;
   confirmedDispatchDate?: IsoDate;
@@ -92,27 +94,30 @@ export async function respondToAvailabilityRequest(scope: Scope, id: string, res
     if (request.status !== "pending") throw new Error("Bu talep zaten yanıtlandı.");
     const changes: Partial<AvailabilityRequest> = { respondedAt: today, status: response?.status };
     if (response?.status === "confirmed") {
-      const { confirmedQty, confirmedDispatchDate } = response;
+      const { confirmedQty, confirmedDispatchDate, unitPriceTry } = response;
       checkQuantity(confirmedQty);
+      if (confirmedQty > request.qty) throw new Error("Talep miktarını aşamazsın.");
+      if (!validPrice(unitPriceTry)) throw new Error("Birim fiyat sıfırdan büyük ve en fazla iki ondalık basamaklı olmalı.");
       checkDate(confirmedDispatchDate, today);
       await writeCapacity(tx, scope, {
         supplierId, materialId: request.materialId, weekStart: mondayOf(confirmedDispatchDate),
         availableQty: confirmedQty, source: "supplier-confirmed", updatedAt: today,
       }, request.companyId);
-      Object.assign(changes, { confirmedQty, confirmedDispatchDate });
+      Object.assign(changes, { confirmedQty, confirmedDispatchDate, unitPriceTry });
     } else if (response?.status !== "declined") {
       throw new Error("Talep yanıtı geçersiz.");
     }
     const [updated] = await tx.update(table).set(changes).where(where).returning();
-    await audit(tx, scope, response.status, "availability_request", id);
-    return requestRecord(updated);
+    const reason = response.status === "declined" ? response.reason : undefined;
+    await audit(tx, scope, response.status, "availability_request", id,
+      reason ? { reason, sequence: request.sequence } : {});
+    return { ...requestRecord(updated), ...(reason && { reason }) };
   });
 }
 
-async function checkDispute(tx: Database, orderId: string, exceptId?: string) {
+async function checkDispute(tx: Database, orderId: string) {
   const active = await tx.query.disputes.findFirst({
-    where: and(eq(t.disputes.orderId, orderId), ne(t.disputes.status, "rejected"),
-      exceptId ? ne(t.disputes.id, exceptId) : undefined),
+    where: and(eq(t.disputes.orderId, orderId), ne(t.disputes.status, "rejected")),
   });
   if (active) throw new Error("Bu kayıt için zaten bir itiraz var.");
 }
@@ -125,8 +130,13 @@ export async function createDispute(scope: Scope, input: Pick<Dispute, "orderId"
   if (typeof text !== "string" || !text.trim()) throw new Error("İtiraz açıklaması gerekli.");
   return (await database()).transaction(async tx => {
     // Serialize objections on the order even when it has no dispute yet.
-    const [order] = await tx.select().from(t.orders)
-      .where(and(eq(t.orders.id, orderId), eq(t.orders.supplierId, supplierId))).for("update");
+    const [order] = await tx.select({ id: t.orders.id }).from(t.orders)
+      .innerJoin(t.deliveries, eq(t.deliveries.orderId, t.orders.id))
+      .innerJoin(t.companies, eq(t.companies.id, t.orders.companyId))
+      .innerJoin(t.organization, eq(t.organization.id, t.companies.organizationId))
+      .where(and(eq(t.orders.id, orderId), eq(t.orders.supplierId, supplierId),
+        eq(t.organization.isDemo, scope.isDemo), isNotNull(t.deliveries.deliveryDate)))
+      .for("update", { of: t.orders });
     if (!order) throw new Error("Sipariş bulunamadı.");
     await checkDispute(tx, orderId);
     const dispute: Dispute = {
@@ -138,8 +148,8 @@ export async function createDispute(scope: Scope, input: Pick<Dispute, "orderId"
   });
 }
 
-export async function setDisputeStatus(scope: Scope, id: string, status: DisputeStatus) {
-  if (status !== "open" && status !== "accepted" && status !== "rejected") {
+export async function setDisputeStatus(scope: Scope, id: string, status: DisputeStatus, reason?: string) {
+  if (status !== "accepted" && status !== "rejected") {
     throw new Error("İtiraz durumu geçersiz.");
   }
   return (await database()).transaction(async tx => {
@@ -147,11 +157,14 @@ export async function setDisputeStatus(scope: Scope, id: string, status: Dispute
       .innerJoin(t.orders, eq(t.orders.id, t.disputes.orderId))
       .where(and(eq(t.disputes.id, id), eq(t.orders.companyId, scope.companyId ?? ""))).for("update");
     if (!row) throw new Error("İtiraz bulunamadı.");
+    if (row.dispute.status !== "open") throw new Error("Bu itiraz zaten sonuçlandı.");
     const { orderId, supplierId, text, createdAt } = row.dispute;
-    if (status !== "rejected") await checkDispute(tx, orderId, id);
-    await tx.update(t.disputes).set({ status }).where(eq(t.disputes.id, id));
+    const reply = status === "rejected" ? reason?.trim() || undefined : undefined;
+    await tx.update(t.disputes).set({
+      status, text: status === "rejected" ? rejectionText(text, reply) : text,
+    }).where(eq(t.disputes.id, id));
     await audit(tx, scope, status, "dispute", id);
-    return { id, orderId, supplierId, text, status, createdAt };
+    return { id, orderId, supplierId, text, status, createdAt, reason: reply };
   });
 }
 

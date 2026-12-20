@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/recommend/route";
+import { addDays } from "@/domain/dates";
+import { getOverview } from "./queries";
 import { createAvailabilityRequest, resetDataset, respondToAvailabilityRequest } from "./store";
 import { api, buyer, login, scopeFor, snapshot, setupTestDatabase } from "./test-db";
 import { buildRecommendation, recommend, ValidationError } from "./recommend";
@@ -29,21 +31,50 @@ describe("recommendations", () => {
     expect(result.recommendation?.rationale).toContain("İnegöl Ambalaj");
     const { candidates, baseline } = result.recommendation!;
     expect(result.recommendation).toMatchObject({ downtimeFrom: hero.neededBy, stockCoverDays: null });
-    expect(Math.round(candidates[0].onTimeProbability * 100)).toBe(93);
+    expect(Math.round(candidates[0].onTimeProbability * 100)).toBe(95);
     expect(candidates.map(c => c.supplierId)).toEqual([
       "s-inegol-ambalaj", "s-sakarya-karton", "s-izmir-paket", "s-gebze-oluklu", "s-eskisehir-ambalaj",
     ]);
     expect(candidates[0]).toMatchObject({
-      relation: "own", score: { scope: "company" }, expectedTotalCostTry: 37900,
+      relation: "own", score: { scope: "company" }, expectedTotalCostTry: 38200,
+      freight: { costTry: 1800, vehicleType: "truck", transitDays: 1 },
+      leadTime: { transitDays: 1, transitSamples: 25, totalDaysP50: 2, totalDaysP80: 3 },
     });
     expect(candidates[1]).toMatchObject({
       flags: expect.arrayContaining(["price-unknown"]), relation: "network",
       unitPriceTry: null, score: { scope: "network", score: expect.any(Number) },
     });
+    expect(candidates[1].leadTime).toMatchObject({ transitSamples: 0, transitDays: 2, totalDaysSamples: [] });
+    expect(candidates[1].leadTime.sampleWeights).toBeUndefined();
     expect(candidates[2].score).toMatchObject({ score: null, hiddenReason: "too-few-buyers" });
     expect(candidates.at(-1)?.flags).toContain("capacity-insufficient");
     expect(baseline).toMatchObject({
       supplierId: hero.excludeSupplierId, expectedDelayDays: 6, expectedDowntimeCostTry: 1440000,
+    });
+  });
+
+  it("uses the buyer's measured transit in both the waiting cost and risk centre", async () => {
+    const data = await snapshot();
+    const orders = new Set(data.orders.filter(order =>
+      order.companyId === data.currentCompanyId && order.supplierId === hero.excludeSupplierId,
+    ).map(order => order.id));
+    for (const receipt of data.deliveries) {
+      if (orders.has(receipt.orderId) && receipt.dispatchDate && receipt.deliveryDate) {
+        receipt.deliveryDate = addDays(receipt.dispatchDate, 3);
+      }
+    }
+    const risk = getOverview(data).risks.find(row => row.supplierId === hero.excludeSupplierId)!;
+    expect(risk).toMatchObject({ expectedArrival: "2026-12-31", expectedDelayDays: 8 });
+    expect(buildRecommendation(data, hero).baseline?.expectedDowntimeCostTry).toBe(1920000);
+    expect(risk.expectedDowntimeCostTry).toBe(1920000);
+  });
+
+  it("uses the vehicle on the offer before applying a material default", async () => {
+    const data = await snapshot();
+    const offer = data.supplierMaterials.find(row => row.supplierId === "s-inegol-ambalaj")!;
+    offer.vehicleType = "semi";
+    expect(buildRecommendation(data, hero).candidates[0].freight).toMatchObject({
+      vehicleType: "semi", loadShare: 1600 / 24000, transitDays: 1,
     });
   });
 
@@ -56,9 +87,9 @@ describe("recommendations", () => {
     eskisehir.certificates = [{ kind: "ISO 9001", expiresOn: "2026-12-22", source: "verified" }];
     const result = buildRecommendation(data, hero);
     expect(result.candidates[0]).toMatchObject({
-      supplierId: "s-inegol-ambalaj", expectedTotalCostTry: 37900,
+      supplierId: "s-inegol-ambalaj", expectedTotalCostTry: 38200,
     });
-    expect(Math.round(result.candidates[0].onTimeProbability * 100)).toBe(93);
+    expect(Math.round(result.candidates[0].onTimeProbability * 100)).toBe(95);
     expect(result.candidates.findIndex(candidate => candidate.supplierId === "s-gebze-oluklu"))
       .toBeGreaterThan(result.candidates.findIndex(candidate => candidate.supplierId === "s-sakarya-karton"));
     expect(result.candidates.at(-1)).toMatchObject({
@@ -74,9 +105,9 @@ describe("recommendations", () => {
     const result = buildRecommendation(data, hero);
     const candidates = result.candidates;
     expect(candidates[0]).toMatchObject({
-      supplierId: "s-inegol-ambalaj", expectedTotalCostTry: 37900,
+      supplierId: "s-inegol-ambalaj", expectedTotalCostTry: 38200,
     });
-    expect(Math.round(candidates[0].onTimeProbability * 100)).toBe(93);
+    expect(Math.round(candidates[0].onTimeProbability * 100)).toBe(95);
     const group = candidates.find(candidate => candidate.supplierId === "s-gebze-oluklu")!;
     const expired = candidates.find(candidate => candidate.supplierId === "s-eskisehir-ambalaj")!;
     const sakarya = candidates.find(candidate => candidate.supplierId === "s-sakarya-karton")!;
@@ -94,7 +125,7 @@ describe("recommendations", () => {
       isTruePlan(candidate, hero.qty, hero.neededBy, data.today),
     );
     expect(assistantMessages.planCount(candidates.length, truePlans.length))
-      .toBe(`Listede ${candidates.length} firma var, gerçek B planı ${truePlans.length}`);
+      .toBe(`${candidates.length} firma listelendi. 1 firma tarihe ve miktara yetişiyor.`);
     expect(truePlans.map(candidate => candidate.supplierId)).toEqual(["s-inegol-ambalaj"]);
   });
 
@@ -107,8 +138,8 @@ describe("recommendations", () => {
       baseline: { expectedDelayDays: 4, expectedDowntimeCostTry: 960000 },
     });
     const sakarya = result.candidates.find(c => c.supplierId === "s-sakarya-karton")!;
-    expect(sakarya.expectedDowntimeCostTry).toBeLessThan(168000);
-    expect(Math.round(sakarya.onTimeProbability * 100)).toBe(61);
+    expect(sakarya.expectedDowntimeCostTry).toBeLessThan(96000);
+    expect(Math.round(sakarya.onTimeProbability * 100)).toBe(65);
   });
 
   it("reads Turkish text without Claude and lets explicit fields override it", async () => {
@@ -176,9 +207,12 @@ describe("recommendations", () => {
       qty: hero.qty, neededBy: hero.neededBy,
     });
     await respondToAvailabilityRequest(scopeFor(request.supplierId), request.id, {
-      status: "confirmed", confirmedQty: hero.qty, confirmedDispatchDate: "2026-12-25",
+      status: "confirmed", confirmedQty: hero.qty, confirmedDispatchDate: "2026-12-25", unitPriceTry: 17.4,
     });
-    expect(buildRecommendation(await snapshot(), hero).baseline?.expectedDelayDays).toBe(3);
+    const confirmed = await snapshot();
+    expect(buildRecommendation(confirmed, hero).baseline?.expectedDelayDays).toBe(3);
+    confirmed.capacity = [];
+    expect(buildRecommendation(confirmed, hero).baseline?.expectedDelayDays).toBe(3);
 
     await resetDataset(buyer);
     const fresh = await snapshot();
@@ -199,12 +233,12 @@ describe("recommendations", () => {
       qty: hero.qty, neededBy: hero.neededBy,
     });
     await respondToAvailabilityRequest(scopeFor(request.supplierId), request.id, {
-      status: "confirmed", confirmedQty: hero.qty, confirmedDispatchDate: "2026-12-21",
+      status: "confirmed", confirmedQty: hero.qty, confirmedDispatchDate: "2026-12-21", unitPriceTry: 17.4,
     });
     const after = sakarya(buildRecommendation(await snapshot(), hero));
     expect(after.availability.status).toBe("confirmed");
-    expect([before, after].map(c => Math.round(c.onTimeProbability * 100))).toEqual([61, 90]);
-    expect([before, after].map(c => c.expectedDowntimeCostTry)).toEqual([168000, 24000]);
+    expect([before, after].map(c => Math.round(c.onTimeProbability * 100))).toEqual([65, 89]);
+    expect([before, after].map(c => c.expectedDowntimeCostTry)).toEqual([96000, 24000]);
     expect(after.facts[0]).toBe("Tedarikçi 21 Ara 2026 sevkini onayladı");
   });
 });

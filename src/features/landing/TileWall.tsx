@@ -1,8 +1,4 @@
-"use client";
-
-import { Pause, Play } from "lucide-react";
-import { useState } from "react";
-import { copy, departments } from "./messages";
+import { departments } from "./messages";
 import { SectorIcon } from "./SectorIcons";
 
 // Offset the second row so the same sector never sits directly below itself.
@@ -14,10 +10,9 @@ const tileClass = [
 ].join(" ");
 
 export function TileWall() {
-  const [paused, setPaused] = useState(false);
   return (
     <div className="relative mx-auto max-w-[112rem] pt-4">
-      <div aria-hidden className="landing-wall" data-paused={paused}>
+      <div aria-hidden className="landing-wall">
         {rows.map((row, i) => (
           <div key={i} className="landing-track">
             {[...row, ...row].map(({ name, label }, index) => (
@@ -27,17 +22,6 @@ export function TileWall() {
             ))}
           </div>
         ))}
-      </div>
-      <div className="mt-2 flex justify-end px-4 motion-reduce:hidden sm:px-8">
-        <button
-          type="button"
-          aria-label={paused ? copy.play : copy.pause}
-          onClick={() => setPaused(!paused)}
-          className="grid size-8 cursor-pointer place-items-center rounded-full text-muted transition-colors
-            hover:bg-ink/5 hover:text-ink"
-        >
-          {paused ? <Play aria-hidden size={14} /> : <Pause aria-hidden size={14} />}
-        </button>
       </div>
     </div>
   );

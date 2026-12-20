@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowRight, Bell, Search, ShoppingBag } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { ArrowRight, Search, ShoppingBag } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { assistantName } from "@/features/assistant/messages";
 import { useCart } from "@/features/cart/store";
-import type { OverviewResponse } from "@/lib/api-types";
-import { useApi } from "@/lib/client";
 import { AccountMenu } from "./AccountMenu";
+import { NotificationBell } from "./NotificationBell";
 import { HeaderFrame, IconLink, NavBar } from "./parts";
 
 const nav = [
@@ -14,7 +14,7 @@ const nav = [
   { href: "/malzemeler", label: "Malzemeler", match: "/malzeme" },
   { href: "/stok", label: "Stok", match: "/stok" },
   { href: "/uretim", label: "Üretim planı", match: "/uretim" },
-  { href: "/assistant", label: "B Planı Asistanı", match: "/assistant" },
+  { href: "/assistant", label: assistantName, match: "/assistant" },
   { href: "/talepler", label: "Taleplerim", match: "/talepler" },
   { href: "/deliveries", label: "Siparişler ve Teslimatlar", match: "/deliveries" },
   { href: "/suppliers", label: "Tedarikçiler", match: "/suppliers" },
@@ -53,14 +53,7 @@ function NeedSearch() {
   );
 }
 
-function RiskBell() {
-  const overview = useApi<OverviewResponse>("/api/overview");
-  return <IconLink href="/uretici#uyarilar" icon={<Bell size={20} strokeWidth={1.6} />} label="Uyarılar"
-    count={overview.data?.risks.length} />;
-}
-
 export function BuyerHeader() {
-  const path = usePathname();
   const cart = useCart();
   return (
     <HeaderFrame
@@ -68,7 +61,7 @@ export function BuyerHeader() {
       middle={<NeedSearch />}
       right={
         <>
-          <RiskBell key={path} />
+          <NotificationBell />
           <IconLink href="/sepet" icon={<ShoppingBag size={20} strokeWidth={1.6} />} label="Talep sepeti"
             count={cart.length} mobile />
           <AccountMenu />

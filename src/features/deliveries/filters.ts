@@ -1,8 +1,21 @@
-import type { DeliveryRow } from "@/lib/api-types";
+import type { DeliveryRow, DeliveryStatus } from "@/lib/api-types";
 import { formatQty } from "@/lib/format";
 import { type filters, messages } from "./messages";
+import type { TrackedOrder } from "./stages";
 
 export type DeliveryFilter = keyof typeof filters;
+
+// Scoring freezes open dispatch dates. Use the live timeline before filtering the buyer's list.
+export function currentDeliveries(rows: DeliveryRow[], byId: ReadonlyMap<string, TrackedOrder>): DeliveryRow[] {
+  return rows.map(row => {
+    const tracked = byId.get(row.orderId);
+    if (!tracked || row.deliveryDate) return row;
+    const { dispatchDate, deliveryDate } = tracked;
+    const status: DeliveryStatus = deliveryDate ? (row.lateDays ? "delivered-late" : "delivered")
+      : row.lateDays ? "late" : dispatchDate ? "in-transit" : "preparing";
+    return { ...row, dispatchDate, deliveryDate, status };
+  });
+}
 
 export function filterFromStatus(status: string | null): DeliveryFilter {
   switch (status) {

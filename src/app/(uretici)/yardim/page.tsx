@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Breadcrumbs, Card, PageHeader } from "@/components/ui";
+import { assistantName } from "@/features/assistant/messages";
 
 const title = "Yardım merkezi";
 const home = "Ana sayfa";
@@ -11,7 +12,7 @@ const sections = [
     title: "Öneri nasıl sıralanır?",
     content: (
       <>
-        <p>Asistan, aradığın malzemeyi sunan tedarikçilerden değiştirmek istediğin firmayı çıkarır. Kalanları üç gruba ayırır.</p>
+        <p>{assistantName}, aradığın malzemeyi sunan tedarikçilerden değiştirmek istediğin firmayı çıkarır. Kalanları üç gruba ayırır.</p>
         <ol className="list-decimal space-y-1 pl-5">
           <li>Önce onayı tam olan veya onay gerektirmeyen, kapasite eksiği bilinmeyenler gelir.</li>
           <li>Ardından müşteri onayı gerekenler gelir. Üretim parçalarında, kaplama ve ısıl işlemde tedarikçiyi değiştirmeden önce parça onayını (PPAP) kontrol et.</li>
@@ -71,7 +72,7 @@ const sections = [
       <>
         <p>Yapay zekâ cümlenden malzemeyi, miktarı ve tarihi çıkarır. Sonucu kısa bir metinle açıklar. Sayıları ve sıralamayı portal, kayıtlara ve hesaplama kurallarına göre belirler.</p>
         <p>Gönderimden önce e-posta adreslerini ve telefon numaralarını maskeleriz. Öneriyi açıklarken tedarikçi adları yerine kod kullanırız. Cümlene kişisel bilgi ekleme.</p>
-        <p>Bağlantı yoksa asistan yerleşik kurallarla ve hazır açıklamalarla çalışır.</p>
+        <p>Bağlantı yoksa {assistantName} yerleşik kurallarla ve hazır açıklamalarla çalışır.</p>
       </>
     ),
     href: "/kvkk#veri", action: "Veri paylaşım ilkelerini oku",

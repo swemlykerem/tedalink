@@ -158,7 +158,6 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .landing-track { animation: landing-drift 32s ease-in-out infinite alternate; }
   .landing-track + .landing-track { animation-direction: alternate-reverse; }
-  .landing-wall[data-paused="true"] .landing-track { animation-play-state: paused; }
   .landing-enter { animation: landing-enter 340ms ease-out; }
 }
 

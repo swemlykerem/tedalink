@@ -6,16 +6,19 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Breadcrumbs, Button, buttonClass, Card, EmptyState, Input, PageHeader, Spinner } from "@/components/ui";
-import { DeliveryTable } from "@/features/deliveries/DeliveryTable";
+import { TrackedDeliveryTable } from "@/features/deliveries/DeliveryTable";
 import { FilterChips } from "@/features/deliveries/FilterChips";
 import { filterFromStatus, selectDeliveries, type DeliveryFilter } from "@/features/deliveries/filters";
 import { filters, messages as m } from "@/features/deliveries/messages";
-import { ApiContent } from "@/features/overview/ApiContent";
-import type { DeliveriesResponse } from "@/lib/api-types";
+import { useDeliveries } from "@/features/deliveries/Tracking";
+import { RetryNote } from "@/features/overview/ApiContent";
 
-function DeliveryList({ rows, initial }: Pick<DeliveriesResponse, "rows"> & { initial: DeliveryFilter }) {
+function DeliveryList({ initial }: { initial: DeliveryFilter }) {
+  const tracking = useDeliveries();
   const [filter, setFilter] = useState<DeliveryFilter>(initial);
   const [search, setSearch] = useState("");
+  if (!tracking.data) return tracking.error ? <RetryNote error={tracking.error} retry={tracking.reload} /> : <Spinner />;
+  const { rows } = tracking.data;
   const result = selectDeliveries(rows, filter, search);
   return (
     <div>
@@ -37,7 +40,7 @@ function DeliveryList({ rows, initial }: Pick<DeliveriesResponse, "rows"> & { in
         />
       </div>
       <Card tone="plain">
-        {result.rows.length ? <DeliveryTable rows={result.rows} /> : (
+        <TrackedDeliveryTable rows={result.rows} tracking={tracking} emptyState={
           <EmptyState
             icon={<Truck size={32} />}
             title={rows.length ? m.noMatch : m.empty}
@@ -48,7 +51,7 @@ function DeliveryList({ rows, initial }: Pick<DeliveriesResponse, "rows"> & { in
               </Button>
             ) : <Link href="/malzemeler" className={buttonClass("secondary")}>{m.materials}</Link>}
           />
-        )}
+        } />
       </Card>
     </div>
   );
@@ -56,11 +59,7 @@ function DeliveryList({ rows, initial }: Pick<DeliveriesResponse, "rows"> & { in
 
 function DeliveriesFromUrl() {
   const initial = filterFromStatus(useSearchParams().get("durum"));
-  return (
-    <ApiContent<DeliveriesResponse> path="/api/deliveries">
-      {({ rows }) => <DeliveryList key={initial} initial={initial} rows={rows} />}
-    </ApiContent>
-  );
+  return <DeliveryList key={initial} initial={initial} />;
 }
 
 export default function DeliveriesPage() {

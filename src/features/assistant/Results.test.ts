@@ -23,28 +23,110 @@ async function demoPlan(materialId: string, qty: number, excludeSupplierId: stri
   const html = renderToStaticMarkup(createElement(Results, {
     material: result.material!, today: data.today, recommendation: plan,
   }));
-  return { html, plan, facts: factsForModel(plan) };
+  return { html, plan, facts: factsForModel(plan, data.today) };
 }
+
+it("keeps the coating shortlist, explanation and anonymised model facts honest", async () => {
+  const data = structuredClone(seed) as Dataset;
+  const result = await recommend(data, { materialId: "m-kaplama", qty: 800, neededBy: "2026-12-24" });
+  const plan = result.recommendation!;
+  const html = render(plan);
+  expect(plan.aiUsed).toBe(false);
+  expect(plan.candidates[0]).toMatchObject({
+    supplierName: "İzmit Yüzey", approval: "approved", freight: { vehicleType: "van", costTry: 7250 },
+  });
+  expect(html).toContain("Öneri: İzmit Yüzey");
+  expect(html).toContain("Müşteri onayı gerekir");
+  expect(html).toContain("kamyonet");
+  const facts = factsForModel(plan, data.today);
+  expect(facts).not.toContain(plan.candidates[0].supplierName);
+  expect(facts).toContain("tarih ve miktar uygun görünüyor");
+  expect(plan.rationale).toContain("İzmit Yüzey");
+  expect(plan.rationale).toContain("%87");
+  expect(plan.rationale).toContain("64.002 TL");
+});
+
+it("withholds the recommendation if even the fastest coating shop cannot make the date", async () => {
+  const data = structuredClone(seed) as Dataset;
+  const result = await recommend(data, { materialId: "m-kaplama", qty: 800, neededBy: data.today });
+  const plan = result.recommendation!;
+  const html = render(plan);
+  expect(html).toContain("Hiçbiri tam yetişmiyor");
+  expect(html).toContain(plan.candidates[0].supplierName + " ile miktarı ve tarihi teyit et");
+  expect(html.match(/En iyi seçenek/g)).toHaveLength(1);
+  expect(html).not.toMatch(/Öneri:|Önerilen|gerçek B planı/);
+  expect(factsForModel(plan, data.today)).toContain("Tedarikçi önerme");
+  expect(plan.rationale).toContain("Hiçbir firma tarih ve miktarı birlikte karşılamıyor");
+});
+
+it("does not print raw material and supplier ids while resolving a prefilled request", () => {
+  const prefill = { materialId: "m-koli", qty: 2000, neededBy: "2026-12-23", excludeSupplierId: "s-marmara-koli" };
+  const html = renderToStaticMarkup(createElement(Assistant, { prefill }));
+  expect(html).toContain("Mevcut tedarikçi");
+  expect(html).not.toMatch(/>m-koli<|s-marmara-koli/);
+});
+
+it("matches the company type to the offer by supplier id", () => {
+  const html = renderToStaticMarkup(createElement(Results, {
+    material, today: "2026-12-20", recommendation,
+    suppliers: [{ id: "other", companyType: "distributor" }, { id: best.supplierId, companyType: "subcontractor" }],
+  }));
+  expect(html).toContain("Bursa · 100 km · Fason işleyici");
+  expect(html).not.toContain("Distribütör");
+});
+
+it("shows same-city distance on the card and freight line and keeps positive distances", () => {
+  const html = render({ candidates: [{ ...best, freight: { ...best.freight, distanceKm: 0 } }] });
+  expect(html).toContain("Bursa · aynı şehir");
+  expect(html).toContain("parsiyel, aynı şehir");
+  expect(html).not.toContain("0 km");
+  expect(render({})).toContain("Bursa · 100 km");
+});
 
 it("keeps the box recommendation and the network score when switching saves money", async () => {
   const { html, plan, facts } = await demoPlan("m-koli", 2000, "s-marmara-koli");
-  for (const text of ["Öneri: İnegöl Ambalaj", "%93", "37.900 TL", "1.440.000 TL", "1.438.500 TL", "Önerilen"]) {
+  const comparison = html.split("</section>")[0];
+  expect(comparison).toContain("Beklemeye göre olası kazancın");
+  expect(comparison.match(/Duruş \+ ek nakliye/g)).toHaveLength(2);
+  expect(comparison).toMatch(/İnegöl Ambalaj ile<\/p>.*?Duruş \+ ek nakliye<\/p><\/div><span[^>]*>1\.800 TL/);
+  expect(comparison).toMatch(/İnegöl Ambalaj · Malzeme dahil beklenen toplam<\/dt><dd[^>]*>38\.200 TL/);
+  for (const text of ["Öneri: İnegöl Ambalaj", "%95", "38.200 TL", "1.440.000 TL", "1.438.200 TL", "Önerilen"]) {
     expect(html).toContain(text);
+  }
+  expect(html.match(/Nasıl hesaplandı\?/g)).toHaveLength(plan.candidates.length);
+  for (const [index, distanceKm, minimumAdjustment] of [[0, 52, 934], [1, 167, 785]]) {
+    const { freight } = plan.candidates[index];
+    expect(freight).toMatchObject({
+      distanceKm, chargeableKg: 1600, returnLoad: index === 1, costTry: 1800, breakdown: { minimumAdjustment },
+    });
+    expect(html).toContain(`Nakliye · parsiyel asgari ücret 1.800 TL (${distanceKm} km)`);
+  }
+  expect(html.match(/<p>parsiyel asgari ücret 1\.800 TL<\/p>/g)?.length).toBeGreaterThanOrEqual(2);
+  for (const label of ["Hazırlık (P50–P80)", "25 geçmiş teslimattan", "mesafeden tahmin", "Boş dönüş",
+    "Dönüşte başka yük varsaydık", "Yakıt", "Otoyol ve köprü", "Şoför", "Araç sabit gideri", "Aşınma",
+    "Yükleme ve boşaltma", "Kâr payı", "Taban fiyat farkı", "934 TL", "Toplam", "22 Ara 2026 – 23 Ara 2026"]) {
+    expect(html).toContain(label);
   }
   expect(plan.candidates[1]).toMatchObject({ supplierId: "s-sakarya-karton", score: { score: 94, deliveries: 39 } });
   expect(facts).toContain("T1 (1. sırada)");
 });
 
+it("explains historical overruns when the supplier confirms dispatch", () => {
+  const leadTime = { ...best.leadTime, confirmedDispatchDate: "2026-12-21" };
+  const html = render({ candidates: [{ ...best, leadTime }] });
+  expect(html).toContain("Onaylanan sevk tarihini (21 Ara 2026) ve 3 sevkteki gecikmeleri esas aldık.");
+});
+
 it("shows the bolt supplier as an alternative and advises waiting in both explanations", async () => {
   const { html, plan, facts } = await demoPlan("m-civata", 30000, "s-yivkent");
-  expect(html).toContain("Yivkent Bağlantı beklenirse 480.000 TL, en iyi alternatif 1.129.500 TL");
+  expect(html).toContain("Yivkent Bağlantı beklenirse 480.000 TL, en iyi alternatif 841.800 TL");
   expect(html).toContain("Alternatifler");
   expect(html).toContain("Sıkıyiv Metal");
-  expect(html).not.toMatch(/Önerilen|Olası kazanç|≈ -|Öneri:/);
+  expect(html).not.toMatch(/Önerilen|olası kazancın|≈ -|Öneri:/);
   for (const explanation of [plan.rationale, facts]) {
     expect(explanation).toContain("Beklemek daha ucuz");
     expect(explanation).toContain("480.000 TL");
-    expect(explanation).toContain("1.129.500 TL");
+    expect(explanation).toContain("841.800 TL");
     expect(explanation).toContain("bekle ve erken veya kısmi sevkiyat iste");
     expect(explanation).not.toContain("Sıkıyiv");
   }
@@ -63,7 +145,7 @@ it("prefills a sentence from search and immediately shows the pending request", 
 
 it("shows the downtime and freight saving alongside the full alternative total", () => {
   const html = render({});
-  for (const text of ["16.500 TL", "13.500 TL", "duruş ve nakliye farkı", "2–3 gün", "%86",
+  for (const text of ["16.500 TL", "13.500 TL", "Duruş ve ek nakliye farkı", "2–3 gün", "%86",
     "20 Ara 2026", "22 Ara 2026", "Hemen sor", "Sepete ekle", "Kutu B beklenirse", "Kutu A ile", "Şablon açıklama", best.facts[0]]) {
     expect(html).toContain(text);
   }
@@ -72,7 +154,7 @@ it("shows the downtime and freight saving alongside the full alternative total",
 
 it("shows known cover above the comparison, including zero days and empty results", () => {
   const html = render({ stockCoverDays: 1, downtimeFrom: "2026-12-21" });
-  expect(html.split("Olası kazanç")[0]).toContain("Stok 1 gün yeter; malzeme gelmezse hat 21 Ara 2026 günü durur.");
+  expect(html.split("Beklemeye göre olası kazancın")[0]).toContain("Stok 1 gün yeter; malzeme gelmezse hat 21 Ara 2026 günü durur.");
   expect(render({ stockCoverDays: 0, candidates: [] })).toContain("Stok 0 gün yeter");
   expect(render({ stockCoverDays: null })).not.toContain("malzeme gelmezse");
 });
@@ -86,7 +168,9 @@ it("keeps quote-only costs unknown and puts the fourth supplier in the disclosur
     baseline: null, aiUsed: true,
     candidates: [1, 2, 3, 4].map((n) => ({ ...network, supplierId: String(n), supplierName: `Aday ${n}` })),
   });
-  expect(html).not.toContain("Olası kazanç");
+  const comparison = render({ candidates: [network] }).split("</section>")[0];
+  expect(comparison).toMatch(/Malzeme dahil beklenen toplam<\/dt><dd[^>]*>Teklif gerekli/);
+  expect(html).not.toContain("Beklemeye göre olası kazancın");
   expect(html).toContain("Claude ile yazıldı");
   expect(html).toContain("Ağ puanı");
   expect(html).toContain("Teklif gerekli");
@@ -99,5 +183,5 @@ it("keeps quote-only costs unknown and puts the fourth supplier in the disclosur
 it("has an empty state when no alternative exists", () => {
   const html = render({ candidates: [] });
   expect(html).toContain("Uygun tedarikçi bulunamadı");
-  expect(html).not.toContain("Olası kazanç");
+  expect(html).not.toContain("Beklemeye göre olası kazancın");
 });

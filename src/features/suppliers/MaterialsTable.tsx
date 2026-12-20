@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Badge, DataTable, type Column } from "@/components/ui";
+import { Badge, buttonClass, DataTable, type Column } from "@/components/ui";
 import type { SupplierDetailResponse } from "@/lib/api-types";
 import { formatTry } from "@/lib/format";
 import { capacityLines } from "./display";
@@ -40,9 +40,10 @@ const columns: Column<MaterialRow>[] = [
     render: ({ material }) => (
       <Link
         href={`/malzeme/${encodeURIComponent(material.id)}`}
-        className="text-[13px] font-medium whitespace-nowrap underline underline-offset-4"
+        aria-label={`${m.viewMaterial} · ${material.name}`}
+        className={`${buttonClass("secondary", "sm")} whitespace-nowrap`}
       >
-        {m.viewMaterials}<span className="sr-only"> · {material.name}</span>
+        {m.viewMaterial}
       </Link>
     ),
   },

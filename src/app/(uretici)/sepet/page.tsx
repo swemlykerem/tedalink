@@ -13,11 +13,10 @@ import { groupByMaterial } from "@/features/store/helpers";
 import { home, materials, messages as m } from "@/features/store/messages";
 import { RelationBadge, SupplierDemoLink } from "@/features/store/OfferCard";
 import { QuantityField } from "@/features/store/QuantityField";
-import { sendBasket, supplierInbox } from "@/features/store/requests";
+import { sendBasket } from "@/features/store/requests";
 import { formatTry } from "@/lib/format";
-import { useMember } from "@/features/session/SessionProvider";
 
-function Success({ sent, isDemo }: { sent: CartItem[]; isDemo: boolean }) {
+function Success({ sent }: { sent: CartItem[] }) {
   const suppliers = new Map(sent.map((item) => [item.supplierId, item.supplierName]));
   return (
     <section className="mx-auto max-w-2xl rounded-2xl border border-line bg-paper p-6 text-center sm:p-10">
@@ -27,7 +26,7 @@ function Success({ sent, isDemo }: { sent: CartItem[]; isDemo: boolean }) {
         {[...suppliers].map(([id, name]) => (
           <li key={id} className="flex flex-wrap items-center justify-between gap-2 py-4 text-sm">
             <span className="font-medium">{name}</span>
-            <SupplierDemoLink isDemo={isDemo} href={supplierInbox(id)} />
+            <SupplierDemoLink supplierId={id} supplierName={name} />
           </li>
         ))}
       </ul>
@@ -89,7 +88,6 @@ function BasketLine({ item, busy, sending, error, retry }: LineProps) {
 }
 
 function Basket() {
-  const { me } = useMember();
   const items = useCart();
   const [pending, setPending] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -111,7 +109,7 @@ function Basket() {
   }
 
   if (!items.length) {
-    if (sent.length) return <Success sent={sent} isDemo={me.organization.isDemo} />;
+    if (sent.length) return <Success sent={sent} />;
     return <EmptyState icon={<ShoppingBag size={40} />} title={m.empty} text={m.emptyText}
       action={<Link href={materials.href} className={buttonClass()}>{m.browse}</Link>} />;
   }

@@ -93,13 +93,15 @@ it("shows both quantity and quality issues on a disputable delivery", () => {
   const html = renderToStaticMarkup(createElement(ScoreBasis, {
     reload: () => {}, deliveries: 1,
     scoreBasis: [{
-      orderId: "o1", companyName: "Alıcı A", supplierId: "s1", supplierName: "Kutu A",
+      orderId: "po-41", companyName: "Alıcı A", supplierId: "s1", supplierName: "Kutu A",
       materialId: "m1", materialName: "Koli", qty: 100, unit: "adet", orderDate: "2026-12-12",
       promisedDeliveryDate: "2026-12-14", dispatchDate: "2026-12-14", deliveryDate: "2026-12-15",
       status: "delivered-late", lateDays: 1, quantityIssue: true, rejectedQty: 5, dispute: null,
     }],
   }));
   expect(html).toContain('id="dayanak"');
+  expect(html).toContain("Sipariş 41");
+  expect(html).not.toContain("po-41");
   expect(html).toContain("Miktar uyuşmuyor");
   expect(html).toContain("5 adet");
   expect(html).toContain("İtiraz et");

@@ -4,6 +4,7 @@ import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { assistantName } from "@/features/assistant/messages";
 import { LogoMark } from "./Logo";
 
 export type Role = "buyer" | "supplier";
@@ -95,7 +96,7 @@ export function HeaderFrame({ role, middle, right, nav }: {
           <Wordmark role={role} />
         </Link>
         {middle && <div className="order-3 w-full lg:order-none lg:w-auto lg:flex-1">{middle}</div>}
-        <div className="ml-auto flex items-center gap-1">{right}</div>
+        <div className="relative ml-auto flex items-center gap-1">{right}</div>
       </div>
       <div aria-hidden className="h-[3px] bg-gradient-to-r from-accent via-accent to-ink" />
       {nav}
@@ -107,7 +108,7 @@ const footerColumns = [
   {
     title: "Ürün",
     links: [
-      { href: "/assistant", label: "B Planı Asistanı" },
+      { href: "/assistant", label: assistantName },
       { href: "/malzemeler", label: "Malzemeler" },
       { href: "/tedarikci", label: "Tedarikçi Paneli" },
     ],

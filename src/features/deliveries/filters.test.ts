@@ -1,6 +1,9 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { DeliveryRow, DeliveryStatus } from "@/lib/api-types";
-import { deliveryWarning, filterFromStatus, selectDeliveries } from "./filters";
+import { DeliveryTable } from "./DeliveryTable";
+import { currentDeliveries, deliveryWarning, filterFromStatus, selectDeliveries } from "./filters";
 import { statuses } from "./messages";
 
 function row(status: DeliveryStatus, orderId: string): DeliveryRow {
@@ -34,6 +37,19 @@ describe("delivery list", () => {
     expect(selectDeliveries(rows, "late", "").rows).toEqual([rows[1], rows[5]]);
   });
 
+  it("moves the last filtered row out on receipt and restores preparing on a dispatch correction", () => {
+    const shipment = { ...rows[3], isSample: false, history: [], dispatchDate: "2026-12-16" };
+    const updated = (dispatchDate: string | null, deliveryDate: string | null) => currentDeliveries(
+      [shipment], new Map([[shipment.orderId, { ...shipment, dispatchDate, deliveryDate }]]),
+    );
+    const corrected = selectDeliveries(updated(null, null), "in-transit", "ışık");
+    expect(corrected.rows).toEqual([]);
+    expect(corrected.counts).toMatchObject({ all: 1, preparing: 1, "in-transit": 0 });
+    const received = selectDeliveries(updated(shipment.dispatchDate, "2026-12-17"), "in-transit", "ışık");
+    expect(received.rows).toEqual([]);
+    expect(received.counts).toMatchObject({ all: 1, delivered: 1, "in-transit": 0 });
+  });
+
   it("matches Turkish dotted and dotless I and counts search hits before applying a chip", () => {
     const mixed = [rows[1], { ...rows[2], supplierName: "Kuzey" }];
     expect(selectDeliveries(mixed, "delivered", " ışık ").counts.all).toBe(1);
@@ -56,5 +72,22 @@ describe("delivery list", () => {
     expect(deliveryWarning({ ...rows[0], rejectedQty: 3 })).toBe("Reddedilen miktar: 3 kg");
     expect(deliveryWarning({ ...rows[0], quantityIssue: true, rejectedQty: 3 }))
       .toBe("Miktar uyuşmuyor · Reddedilen miktar: 3 kg");
+  });
+
+  it("shows a muted all-clear only for completed deliveries without issues", () => {
+    function issuesCell(item: DeliveryRow) {
+      const html = renderToStaticMarkup(createElement(DeliveryTable, { rows: [item] }));
+      return html.slice(html.lastIndexOf("<td"), html.lastIndexOf("</td>"));
+    }
+    for (const item of rows) {
+      if (item.status === "delivered" || item.status === "delivered-late") {
+        expect(issuesCell(item)).toMatch(/text-muted[^>]*>Sorun yok</);
+      } else {
+        expect(issuesCell(item)).toMatch(/>—$/);
+      }
+    }
+    const warning = issuesCell({ ...row("delivered", "7"), rejectedQty: 3 });
+    expect(warning).toContain('aria-label="Reddedilen miktar: 3 kg"');
+    expect(warning).not.toContain("Sorun yok");
   });
 });

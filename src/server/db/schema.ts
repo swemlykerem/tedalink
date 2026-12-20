@@ -5,7 +5,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type {
   ApprovalStatus, AvailabilityStatus, CapacitySource, DisputeStatus, Location, MaterialCategory, MaterialUnit,
-  SupplierCertificate,
+  Dataset, SupplierCertificate,
 } from "@/domain/types";
 import type { MemberRole, OrganizationKind } from "@/lib/session-types";
 
@@ -206,6 +206,8 @@ export const capacity = pgTable("capacity", {
 
 export const orders = pgTable("orders", {
   id: id(),
+  requestId: text("request_id").unique().references(() => availabilityRequests.id, { onDelete: "set null" }),
+  isSample: boolean("is_sample").notNull().default(false),
   companyId: companyId(),
   externalRef: text("external_ref"),
   supplierId: supplierId(),
@@ -219,9 +221,21 @@ export const orders = pgTable("orders", {
 
 const orderId = () => text("order_id").notNull().references(() => orders.id, { onDelete: "cascade" });
 
+export const orderStages = pgTable("order_stages", {
+  sequence: serial().primaryKey(),
+  orderId: orderId(),
+  supplierId: supplierId(),
+  stage: text().$type<NonNullable<Dataset["orderStages"]>[number]["stage"]>().notNull(),
+  at: timestamp({ withTimezone: true }).notNull(),
+  note: text(),
+}, t => [index().on(t.orderId, t.sequence)]);
+
 export const deliveries = pgTable("deliveries", {
   orderId: orderId().primaryKey(),
   dispatchDate: date("dispatch_date"),
+  // Preserve the lead-time input while a supplier-reported shipment is open.
+  dispatchTracked: boolean("dispatch_tracked").notNull().default(false),
+  priorDispatchDate: date("prior_dispatch_date"),
   deliveryDate: date("delivery_date"),
   waybillQty: doublePrecision("waybill_qty"),
   acceptedQty: doublePrecision("accepted_qty"),
@@ -251,6 +265,7 @@ export const availabilityRequests = pgTable("availability_requests", {
   createdAt: date("created_at").notNull(),
   respondedAt: date("responded_at"),
   confirmedQty: doublePrecision("confirmed_qty"),
+  unitPriceTry: doublePrecision("unit_price_try"),
   confirmedDispatchDate: date("confirmed_dispatch_date"),
 }, t => [index().on(t.companyId), index().on(t.supplierId)]);
 

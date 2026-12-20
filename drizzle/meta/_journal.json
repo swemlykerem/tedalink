@@ -50,6 +50,20 @@
       "when": 1797750147701,
       "tag": "0006_tan_sebastian_shaw",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797755712866,
+      "tag": "0007_lucky_gauntlet",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797757099674,
+      "tag": "0008_wise_bill_hollister",
+      "breakpoints": true
     }
   ]
 }

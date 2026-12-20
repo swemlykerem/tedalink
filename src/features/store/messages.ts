@@ -35,6 +35,8 @@ const freightLabels: Record<FreightMode, string> = {
   parcel: "kargo", ltl: "parsiyel", ftl: "komple araç",
 };
 
+export const vehicles = { truck: "kamyon", semi: "tır", van: "kamyonet" };
+
 export const sortLabels: Record<OfferSort, string> = {
   recommended: "Önerilen",
   total: "En düşük toplam",
@@ -43,6 +45,13 @@ export const sortLabels: Record<OfferSort, string> = {
   score: "En yüksek puan",
   distance: "En yakın",
 };
+
+const distance = (km: number) => km === 0 ? "aynı şehir" : formatQty(km, "km");
+
+export function freightMinimum({ mode, costTry, breakdown }: Candidate["freight"]) {
+  return breakdown && breakdown.minimumAdjustment > 0
+    ? `${freightLabels[mode]} asgari ücret ${formatTry(costTry)}` : null;
+}
 
 export const messages = {
   capabilities: capabilityLabels,
@@ -91,9 +100,14 @@ export const messages = {
   downtimeTile: "Duruş riski",
   zeroDowntime: "Yok",
   quoteRequired: "Teklif gerekli",
-  distance: (km: number) => formatQty(km, "km"),
-  freight: ({ costTry, mode, distanceKm }: Candidate["freight"]) =>
-    `Nakliye ${formatTry(costTry)} (${freightLabels[mode]}, ${formatQty(distanceKm, "km")})`,
+  distance,
+  freight: (quote: Candidate["freight"]) => {
+    const { costTry, mode, distanceKm, vehicleType } = quote;
+    const minimum = freightMinimum(quote);
+    const charge = minimum ? `· ${minimum} (${distance(distanceKm)})`
+      : `${formatTry(costTry)} (${freightLabels[mode]}, ${distance(distanceKm)})`;
+    return `Nakliye ${charge}` + (vehicleType ? ` · ${vehicles[vehicleType]}` : "");
+  },
   timely: (probability: number) => `${formatPercent(probability)} zamanında`,
   downtime: "Beklenen duruş",
   capacity: "Kapasite",
@@ -115,7 +129,7 @@ export const messages = {
   ask: "Hemen sor",
   sent: "Talep gönderildi",
   requestError: "Talep gönderilemedi.",
-  seeAsSupplier: "Demo: tedarikçi ekranına geç →",
+  seeAsSupplier: (name: string) => `${name} olarak yanıtla →`,
   basket: "Talep sepeti",
   empty: "Talep sepetin boş",
   emptyText: "Malzemeleri incele ve teklif almak istediğin tedarikçileri sepetine ekle.",

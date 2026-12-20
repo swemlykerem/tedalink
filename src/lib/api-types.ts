@@ -91,6 +91,7 @@ export interface OverviewResponse {
 }
 
 export type OrderRisk = OverviewResponse["alerts"][number] & {
+  planOrders?: Array<{ orderId: string; supplierName: string; qty: number; expectedArrival: IsoDate }>;
   source?: StockForecast["source"];
   expectedArrival: IsoDate;
   stockCoverDays: number | null;

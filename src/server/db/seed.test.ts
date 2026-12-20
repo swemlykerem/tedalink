@@ -6,6 +6,14 @@ import { loadDataset } from "./dataset";
 
 setupTestDatabase();
 
+it("preserves supplier roles and portal membership in the buyer snapshot", async () => {
+  const { suppliers } = await loadDataset(scopeFor("c1"));
+  expect(suppliers).toHaveLength(seed.suppliers.length);
+  for (const { id, companyType, portalStatus } of seed.suppliers) {
+    expect(suppliers.find(s => s.id === id)).toMatchObject({ companyType, portalStatus });
+  }
+});
+
 it("loads only the signed-in demo buyer's stock, requests and disputes", async () => {
   for (const { id } of seed.companies) {
     const data = await loadDataset(scopeFor(id));
@@ -13,7 +21,22 @@ it("loads only the signed-in demo buyer's stock, requests and disputes", async (
     const stock = seed.stock.filter(row => row.companyId === id)
       .map(({ materialId, onHandQty, dailyUseQty, updatedAt }) => ({ materialId, onHandQty, dailyUseQty, updatedAt }));
     expect(data.stock, id).toEqual(stock);
-    expect(data.availabilityRequests, id).toEqual(seed.availabilityRequests.filter(r => r.companyId === id));
+    const original = seed.availabilityRequests.filter(r => r.companyId === id);
+    expect(data.availabilityRequests.slice(0, original.length), id).toEqual(original);
+    const history = data.availabilityRequests.slice(original.length);
+    expect(history.map(r => r.id), id).toEqual(id === seed.currentCompanyId
+      ? ["plan-po-277", "plan-po-229", "plan-po-334", "plan-po-79", "plan-po-257", "plan-po-179"] : []);
+    for (const request of history) {
+      const order = data.orders.find(o => o.id === request.id.slice("plan-".length))!;
+      const delivery = data.deliveries.find(d => d.orderId === order.id)!;
+      expect(order.companyId).toBe(id);
+      expect(order.promisedDeliveryDate < request.createdAt && request.createdAt < delivery.deliveryDate!).toBe(true);
+      expect(request).toMatchObject({ companyId: id, materialId: order.materialId, qty: order.qty });
+      expect(request.supplierId).not.toBe(order.supplierId);
+      expect(data.supplierMaterials).toContainEqual(expect.objectContaining({
+        supplierId: request.supplierId, materialId: order.materialId,
+      }));
+    }
     expect(data.disputes, id).toEqual(seed.disputes.filter(d => orderIds.has(d.orderId)));
   }
 });

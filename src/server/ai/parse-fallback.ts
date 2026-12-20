@@ -1,6 +1,6 @@
 // Rule-based reading of the buyer's sentence, used when Claude is unavailable (no key, no
 // network, spend cap reached) and as a cross-check. Turkish input, deterministic.
-import { addDays } from "@/domain/dates";
+import { addDays, weekday } from "@/domain/dates";
 import type { IsoDate, Material, ParsedRequest } from "@/domain/types";
 
 const MONTHS: Record<string, number> = {
@@ -8,6 +8,11 @@ const MONTHS: Record<string, number> = {
   temmuz: 7, ağustos: 8, eylül: 9, ekim: 10, kasım: 11, aralık: 12,
 };
 const MONTH_PATTERN = Object.keys(MONTHS).join("|");
+const WEEKDAYS = ["pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi", "pazar"];
+const WEEKDAY_PATTERN = new RegExp(
+  "(?<!\\p{L})(?:(gelecek hafta|haftaya|bu) )?(" + WEEKDAYS.join("|") +
+    ")(?:['’]?(?:y?[ae]|[dt][ae]| günü))?(?!\\p{L})", "u",
+);
 const MONTH_NAME_PATTERN = new RegExp(`(?:${MONTH_PATTERN})\\w*`, "u");
 const NAMED_DATE_PATTERN = new RegExp(
   `(?<!\\d)(\\d{1,2})\\s+(${MONTH_PATTERN})\\w*` +
@@ -106,10 +111,17 @@ export function parseNeededBy(text: string, today: IsoDate): IsoDate | null {
 
   // \b does not see Turkish letters as word characters, so whole words are matched with \p{L}.
   const hasWord = (word: string) => new RegExp(`(?<!\\p{L})${word}(?!\\p{L})`, "u").test(normalized);
-  if (hasWord("yarın")) return addDays(today, 1);
-  if (hasWord("bugün")) return today;
+  if (hasWord("öbür gün(?:['’]?e)?")) return addDays(today, 2);
+  if (hasWord("yarın(?:['’]?a)?")) return addDays(today, 1);
+  if (hasWord("bugün(?:['’]?e)?")) return today;
   const inDays = /(\d+)\s*gün\s*(içinde|içerisinde|sonra)/u.exec(normalized);
   if (inDays) return addDays(today, Number(inDays[1]));
+  const day = WEEKDAY_PATTERN.exec(normalized);
+  if (day) {
+    const offset = WEEKDAYS.indexOf(day[2]) - weekday(today);
+    const nextWeek = day[1] === "gelecek hafta" || day[1] === "haftaya";
+    return addDays(today, nextWeek ? 7 + offset : (offset + 7) % 7);
+  }
   if (/hafta(ya| sonuna kadar)/u.test(normalized)) return addDays(today, 7);
   return null;
 }

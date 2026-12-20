@@ -7,10 +7,10 @@ import {
   Breadcrumbs, Button, buttonClass, Card, EmptyState, InfoNote, Input, PageHeader, Select, Spinner,
 } from "@/components/ui";
 import { addDays } from "@/domain/dates";
-import type { IsoDate, Material, Recommendation, RecommendationRequest } from "@/domain/types";
+import type { IsoDate, Material, Recommendation, RecommendationRequest, SupplierCertificate } from "@/domain/types";
 import { ApiContent, RetryNote } from "@/features/overview/ApiContent";
 import type { MaterialsResponse, RecommendResponse } from "@/lib/api-types";
-import { apiJson, ApiRequestError } from "@/lib/client";
+import { apiJson, ApiRequestError, useApi } from "@/lib/client";
 import { categoryLabels } from "@/lib/labels";
 import { defaultFilters, filterOffers, sortOffers, type OfferFilters, type OfferSort } from "./helpers";
 import { home, materials, messages as m, sortLabels } from "./messages";
@@ -57,6 +57,8 @@ function Filters({ filters, change }: { filters: OfferFilters; change: (filters:
 type MaterialProps = { material: Material; today: IsoDate };
 
 function Listing({ material, today, quantity }: MaterialProps & { quantity: number }) {
+  const trust = useApi<{ id: string; certificates: SupplierCertificate[] }[]>("/api/certificates");
+  const certificates = new Map(trust.data?.map(row => [row.id, row.certificates]));
   const [request, setRequest] = useState<RecommendationRequest>({
     materialId: material.id, qty: quantity, neededBy: addDays(today, 5), includeNetwork: true,
   });
@@ -153,10 +155,12 @@ function Listing({ material, today, quantity }: MaterialProps & { quantity: numb
                   {Object.entries(sortLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                 </Select>
               </div>
+              {trust.error && <RetryNote error={trust.error} retry={trust.reload} />}
               {offers.length ? (
                 <div className="grid items-start gap-x-4 gap-y-7 sm:grid-cols-2 xl:grid-cols-3">
                   {offers.map((candidate) => (
                     <OfferCard key={candidate.supplierId} candidate={candidate} material={material}
+                      certificates={certificates.get(candidate.supplierId)}
                       request={result.request} today={today} recommended={candidate === candidates[0]} />
                   ))}
                 </div>

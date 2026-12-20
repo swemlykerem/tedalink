@@ -32,7 +32,7 @@ function Resend({ email, next }: { email: string; next: string | null }) {
   );
 }
 
-export function SignIn() {
+export function SignIn({ canRegister }: { canRegister: boolean }) {
   const next = useSearchParams().get("sonra");
   const [unverified, setUnverified] = useState("");
   return (
@@ -44,14 +44,16 @@ export function SignIn() {
         }}>
           <Email />
           <Password />
-          <div className="text-right text-[13px]">
+          {canRegister && <div className="text-right text-[13px]">
             <Link className={linkStyle} href={withReturn("/sifremi-unuttum", next)}>{copy.forgot}</Link>
-          </div>
+          </div>}
         </AuthForm>
         {unverified && <Resend email={unverified} next={next} />}
-        <p className="text-center text-muted">
-          {copy.newHere} <Link className={linkStyle} href={withReturn("/kayit", next)}>{copy.register}</Link>
-        </p>
+        {canRegister && (
+          <p className="text-center text-muted">
+            {copy.newHere} <Link className={linkStyle} href={withReturn("/kayit", next)}>{copy.register}</Link>
+          </p>
+        )}
       </Panel>
       <Examples />
     </>
@@ -79,7 +81,7 @@ export function Register() {
   );
 }
 
-export function VerifyEmail() {
+export function VerifyEmail({ canRegister }: { canRegister: boolean }) {
   const query = useSearchParams();
   const next = query.get("sonra");
   const address = query.get("e") ?? "";
@@ -89,7 +91,7 @@ export function VerifyEmail() {
       {email && <p className="font-semibold">{email}</p>}
       <Resend email={email} next={next} />
       <div className="flex flex-wrap justify-between gap-3 text-[13px]">
-        <Link className={linkStyle} href={withReturn("/kayit", next)}>{copy.change}</Link>
+        {canRegister && <Link className={linkStyle} href={withReturn("/kayit", next)}>{copy.change}</Link>}
         <Link className={linkStyle} href={withReturn("/giris", next)}>{copy.login}</Link>
       </div>
     </Panel>

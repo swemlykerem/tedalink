@@ -8,12 +8,12 @@ import { MonthlyChart } from "@/features/overview/MonthlyChart";
 import { DisputeReview } from "@/features/suppliers/DisputeReview";
 import { MaterialsTable } from "@/features/suppliers/MaterialsTable";
 import { RelationBadge, ScoreCard } from "@/features/suppliers/Scores";
-import { messages as m } from "@/features/suppliers/messages";
+import { companyTypes, messages as m } from "@/features/suppliers/messages";
 import type { SupplierDetailResponse } from "@/lib/api-types";
-import { formatDate } from "@/lib/format";
+import { BuyerDate, BuyerTrust } from "./BuyerTrust";
 
-function SupplierDetail({ supplier, relation, companyScore, networkScore, monthly, materials,
-  recentDeliveries, disputes, reload }: SupplierDetailResponse & { reload: () => void }) {
+export function SupplierDetail({ supplier, relation, companyScore, networkScore, monthly, materials,
+  recentDeliveries, disputes, reload, today }: SupplierDetailResponse & { reload: () => void; today?: string }) {
   return (
     <>
       <PageHeader
@@ -35,47 +35,38 @@ function SupplierDetail({ supplier, relation, companyScore, networkScore, monthl
       />
       <div className="space-y-6">
         {supplier.isSoleProprietorship && <InfoNote>{m.privacy}</InfoNote>}
-        <div className="grid gap-5 lg:grid-cols-2">
-          <Card title={m.productServices}>
-            <h3 className="text-xs font-semibold tracking-[0.12em] text-muted uppercase">{m.capabilityTitle}</h3>
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {(supplier.capabilities ?? []).map(capability => (
-                <Badge key={capability}>{m.capabilities[capability] ?? capability}</Badge>
-              ))}
-              {!supplier.capabilities?.length && <p className="text-sm text-muted">{m.noMaterials}</p>}
-            </div>
-          </Card>
+        <div className={supplier.capabilities?.length ? "grid gap-5 lg:grid-cols-2" : undefined}>
+          {!!supplier.capabilities?.length && (
+            <Card title={materials.length ? m.productServices : m.capabilityTitle}>
+              <div className="flex flex-wrap gap-1.5">
+                {supplier.capabilities.map(capability => (
+                  <Badge key={capability}>{m.capabilities[capability] ?? capability}</Badge>
+                ))}
+              </div>
+            </Card>
+          )}
           <Card title={m.companyInfo}>
             <p className="text-sm text-muted">
               {[supplier.employeeRange, supplier.foundedYear && m.founded(supplier.foundedYear),
-                supplier.companyType === "manufacturer" ? m.manufacturer
-                  : supplier.companyType === "distributor" ? m.distributor : null]
+                supplier.companyType && companyTypes[supplier.companyType]]
                 .filter(Boolean).join(" · ") || supplier.location.city}
             </p>
-            <h3 className="mt-4 text-xs font-semibold tracking-[0.12em] text-muted uppercase">{m.certificates}</h3>
-            <div className="mt-3 grid gap-2">
-              {(supplier.certificates ?? []).map((certificate, index) => (
-                <div key={`${certificate.kind}-${index}`} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span>{certificate.kind} · {formatDate(certificate.expiresOn)}</span>
-                  <Badge variant={certificate.source === "verified" ? "good" : "warn"}>
-                    {certificate.source === "verified" ? m.verified : m.declared}
-                  </Badge>
-                </div>
-              ))}
-              {!supplier.certificates?.length && <p className="text-sm text-muted">{m.noCertificates}</p>}
-            </div>
           </Card>
         </div>
-        <div className="grid gap-5 lg:grid-cols-2">
+        <BuyerDate today={today}>
+          {date => <BuyerTrust supplier={supplier} companyScore={companyScore} networkScore={networkScore}
+            disputes={disputes} today={date} />}
+        </BuyerDate>
+        <div id="puanlar" className="grid scroll-mt-24 gap-5 lg:grid-cols-2">
           <ScoreCard title={m.companyScore} score={companyScore} />
           <ScoreCard title={m.networkScore} score={networkScore} />
         </div>
+        <Card id="itirazlar" title={m.disputes}>
+          <DisputeReview disputes={disputes} reload={reload} />
+        </Card>
         <Card title={m.monthly}><MonthlyChart months={monthly} showCounts /></Card>
         <Card title={m.materials} tone="plain"><MaterialsTable materials={materials} /></Card>
         <Card title={m.recent} tone="plain"><DeliveryTable rows={recentDeliveries} /></Card>
-        <Card id="itirazlar" title={m.disputes}>
-          <DisputeReview disputes={disputes} rows={recentDeliveries} reload={reload} />
-        </Card>
       </div>
     </>
   );

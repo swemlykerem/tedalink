@@ -70,18 +70,39 @@ describe("ai facade without a key", () => {
   });
 
   it("explains with the template", async () => {
-    const result = await explainRecommendation(rec);
+    const result = await explainRecommendation(rec, "2026-12-20");
     expect(result.aiUsed).toBe(false);
-    expect(result.rationale).toBe(templateRationale(rec));
-    expect(result.rationale).toContain("Öneri: X Ambalaj");
-    expect(result.rationale).toContain("M Koli beklenirse yaklaşık 6 gün gecikme");
-    expect(result.rationale).toContain("G Oluklu tarihe yetişme olasılığı yalnızca %38");
+    expect(result.rationale).toBe(templateRationale(rec, "2026-12-20"));
+    expect(result.rationale).toBe(
+      "Öneri: X Ambalaj ile zamanında teslim olasılığı %86, beklenen toplam maliyet 86.300 TL. " +
+      "M Koli firmasını beklersen tahmini duruş maliyeti 1.440.000 TL.",
+    );
+  });
+
+  it("asks for a quote when the price is unknown and omits absent waiting costs", () => {
+    const plan = { ...rec, candidates: [candidate({ expectedTotalCostTry: null })], baseline: null };
+    expect(templateRationale(plan, "2026-12-20")).toBe(
+      "Öneri: X Ambalaj ile zamanında teslim olasılığı %86, fiyat için teklif iste.",
+    );
+  });
+
+  it("leads with the current supplier when switching costs the same", () => {
+    const baseline = { ...rec.baseline!, expectedDowntimeCostTry: 49500 };
+    expect(templateRationale({ ...rec, baseline }, "2026-12-20")).toBe(
+      "M Koli firmasını bekle ve erken veya kısmi sevkiyat iste. " +
+      "Alternatifler tasarruf sağlamıyor (duruş 49.500 TL, en iyi alternatifte duruş ve ek nakliye 49.500 TL).",
+    );
+  });
+
+  it("uses the material's own unit for quantities", () => {
+    const request = { ...rec.request, materialId: "m-kaplama", qty: 800 };
+    expect(factsForModel({ ...rec, request }, "2026-12-20")).toContain("800 kg");
   });
 
   it("gives the model codes instead of supplier names", () => {
-    const facts = factsForModel(rec);
+    const facts = factsForModel(rec, "2026-12-20");
     expect(facts).toContain("T1 (1. sırada)");
-    expect(facts).toContain("T2 onaylı tedarikçi listende".replace("T2", "T1"));
+    expect(facts).toContain("T1 onaylı tedarikçi listende");
     expect(facts).not.toContain("X Ambalaj");
     expect(facts).not.toContain("G Oluklu");
     expect(facts).toContain("MEVCUT");

@@ -45,6 +45,13 @@ function PlanSummary({ alert }: { alert: OrderRisk }) {
   return planText(alert, plan?.candidates[0]);
 }
 
+function riskAction(alert: OrderRisk | undefined, hasOrders: boolean) {
+  if (alert?.planOrders?.length) return { label: m.trackOrder, href: "/deliveries" };
+  if (alert) return { label: m.planLink, href: assistantHref(alert.prefill) };
+  if (hasOrders) return { label: m.allOrders, href: "/deliveries" };
+  return { label: risk.import, href: "/ice-aktar" };
+}
+
 export function Banner({ risks, total, hasOrders }: { risks: OrderRisk[]; total: number | null; hasOrders: boolean }) {
   const alert = risks[0];
   const [index, setIndex] = useState(0);
@@ -60,11 +67,14 @@ export function Banner({ risks, total, hasOrders }: { risks: OrderRisk[]; total:
             {total === 0 ? risk.noDowntime : risk.total(formatTry(total))}
           </p>}
           <p>{alert.supplierName} · {alert.materialName} · {formatQty(alert.qty, alert.unit)} · {formatDate(alert.prefill.neededBy)}</p>
-          {total === null ? alert.reason : <PlanSummary key={alert.orderId} alert={alert} />}
+          {alert.planOrders?.length ? alert.planOrders.map(order => (
+            <p key={order.orderId} className="mt-2 font-medium text-ink">
+              {m.planPlaced(order.supplierName, formatQty(order.qty, alert.unit), formatDate(order.expectedArrival).slice(0, -5))}
+            </p>
+          )) : total === null ? alert.reason : <PlanSummary key={alert.orderId} alert={alert} />}
         </>
       ) : hasOrders ? m.noAlertsText : risk.importText,
-      label: alert ? m.planLink : hasOrders ? m.allOrders : risk.import,
-      href: alert ? assistantHref(alert.prefill) : hasOrders ? "/deliveries" : "/ice-aktar",
+      ...riskAction(alert, hasOrders),
       accent: !!alert,
       Art: TruckArt,
     },

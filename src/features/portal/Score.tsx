@@ -8,6 +8,7 @@ import {
   Badge, Button, buttonClass, Card, Chip, DataTable, EmptyState, InfoNote, ScoreBar, Textarea, type Column,
 } from "@/components/ui";
 import type { SupplierScore } from "@/domain/types";
+import { disputeOrder } from "@/features/suppliers/disputes";
 import type {
   CreateDisputeBody, DeliveryRow, ImproveDisputeBody, ImproveDisputeResponse, PortalResponse,
 } from "@/lib/api-types";
@@ -16,6 +17,9 @@ import { formatDate, formatDays, formatQty } from "@/lib/format";
 import { basisFilters, filterBasis, validDispute, type BasisFilter } from "./helpers";
 import { basisLabels, confidenceLabels, deliveryLabels, messages as m } from "./messages";
 import { useSubmission } from "./Submission";
+
+const disputesHref = "/tedarikci/itirazlar";
+const promised = "Söz verilen teslim";
 
 export function Score({ score }: { score: SupplierScore }) {
   const { breakdown } = score;
@@ -81,6 +85,7 @@ function DisputeForm({ row, reload, close }: DisputeProps) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white p-4">
         <Badge role="status" variant="good"><Check aria-hidden size={14} className="icon-pop" />{m.received}</Badge>
+        <Link href={disputesHref} className={buttonClass("secondary", "sm")}>{m.disputes}</Link>
         <Button size="sm" variant="ghost" onClick={close}>{m.close}</Button>
       </div>
     );
@@ -92,24 +97,27 @@ function DisputeForm({ row, reload, close }: DisputeProps) {
       onChange={clearError}
       onSubmit={(event) => {
         event.preventDefault();
-        if (validDispute(text)) send({ orderId: row.orderId, supplierId: row.supplierId, text: text.trim() });
+        if (!improving && !pending && validDispute(text)) send({ orderId: row.orderId, supplierId: row.supplierId, text: text.trim() });
       }}
     >
       <div className="space-y-2">
         <p className="text-xs font-semibold tracking-[0.12em] text-accent uppercase">{m.dispute}</p>
-        <p className="font-semibold">{m.disputeTitle(row.orderId, row.materialName, formatDate(row.promisedDeliveryDate))}</p>
+        <p className="font-semibold">{disputeOrder(row.orderId)} · {row.materialName}</p>
+        <p className="text-sm">{promised} · {formatDate(row.promisedDeliveryDate)}</p>
         <p className="text-sm text-muted">{m.disputeIntro}</p>
       </div>
       <div className="grid gap-3">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={m.quickReasonsLabel}>
           {m.quickReasons.map((reason) => (
-            <Chip key={reason} active={text === reason} onClick={() => setText(reason)}>{reason}</Chip>
+            <Chip key={reason} active={text === reason} disabled={improving || !!pending}
+              onClick={() => { setText(reason); setNote(null); clearError(); }}>{reason}</Chip>
           ))}
         </div>
         <div className="grid gap-1">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <label htmlFor={`dispute-${row.orderId}`} className="text-sm font-medium">{m.disputeReason}</label>
-            <Button size="sm" variant="secondary" disabled={text.trim().length < 3 || improving || !!pending}
+            <Button size="sm" variant="secondary" disabled={text.trim().length < 3 || text.trim().length > 2000 || !!pending}
+              loading={improving}
               onClick={improve} title={m.improveHint}>
               <Sparkles aria-hidden className="size-4 text-accent" />
               {improving ? m.improving : m.improve}
@@ -121,7 +129,7 @@ function DisputeForm({ row, reload, close }: DisputeProps) {
         </div>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" disabled={!!pending} onClick={close}>{m.cancel}</Button>
-          <Button type="submit" variant="accent" disabled={!validDispute(text)} loading={!!pending}>{m.send}</Button>
+          <Button type="submit" variant="accent" disabled={improving || !validDispute(text)} loading={!!pending}>{m.send}</Button>
         </div>
         {error}
       </div>
@@ -137,7 +145,7 @@ const deliveryColumns: Column<DeliveryRow>[] = [
   { key: "companyName", header: m.buyer, render: (row) => (
     <div className="min-w-28">
       <p className="font-medium">{row.companyName}</p>
-      <p className="mt-1 text-xs text-muted">{row.orderId}</p>
+      <p className="mt-1 text-xs text-muted">{disputeOrder(row.orderId)}</p>
     </div>
   ) },
   { key: "materialName", header: m.material },
@@ -166,7 +174,9 @@ export function ScoreBasis({ scoreBasis, deliveries, reload }: BasisProps) {
   // A direct hash link can arrive before the portal request has populated the page.
   useEffect(() => {
     if (window.location.hash === "#dayanak") document.getElementById("dayanak")?.scrollIntoView();
-  }, []);
+    window.addEventListener("focus", reload);
+    return () => window.removeEventListener("focus", reload);
+  }, [reload]);
 
   return (
     <Card id="dayanak" title={m.scoreBasis} tone="plain"
@@ -183,17 +193,22 @@ export function ScoreBasis({ scoreBasis, deliveries, reload }: BasisProps) {
             : null}
           columns={[...deliveryColumns, {
             key: "action", header: <span className="sr-only">{m.dispute}</span>,
-            render: (row) => row.dispute && row.dispute.status !== "rejected" ? (
-              <Badge variant={row.dispute.status === "accepted" ? "good" : "warn"}>
-                {m.disputeState[row.dispute.status]}
-              </Badge>
-            ) : (
-              <Button variant="secondary" size="sm" className="whitespace-nowrap"
-                aria-expanded={row.orderId === openOrder}
-                disabled={row.orderId === openOrder}
-                onClick={() => setOpenOrder(row.orderId)}>
-                {m.dispute}<span className="sr-only">{row.orderId}</span>
-              </Button>
+            render: (row) => (
+              <div className="grid justify-items-start gap-2">
+                {row.dispute && <Link href={disputesHref}>
+                  <Badge variant={row.dispute.status === "accepted" ? "good" : row.dispute.status === "open" ? "warn" : "bad"}>
+                    {m.disputeState[row.dispute.status]}
+                  </Badge>
+                </Link>}
+                {(!row.dispute || row.dispute.status === "rejected") && (
+                  <Button variant="secondary" size="sm" className="whitespace-nowrap"
+                    aria-expanded={row.orderId === openOrder}
+                    disabled={row.orderId === openOrder}
+                    onClick={() => setOpenOrder(row.orderId)}>
+                    {m.dispute}<span className="sr-only"> · {disputeOrder(row.orderId)}</span>
+                  </Button>
+                )}
+              </div>
             ),
           }]} />
       ) : (

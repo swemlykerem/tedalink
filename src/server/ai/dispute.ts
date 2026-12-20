@@ -4,7 +4,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { disputeOrder } from "@/features/suppliers/disputes";
 import type { DeliveryRow } from "@/lib/api-types";
+import { formatDate } from "@/lib/format";
 import { anthropicAvailable } from "./claude";
 import { eachlabsAvailable, jsonWithEachlabs } from "./eachlabs";
 import { logAiFailure } from "./log";
@@ -12,17 +14,15 @@ import { maskPersonalData } from "./mask";
 import { ANTHROPIC_MODEL, recordUsage } from "./usage";
 
 const n = (value: number) => new Intl.NumberFormat("tr-TR").format(value);
-const day = (iso: string) => new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
-  .format(new Date(`${iso}T00:00:00Z`));
 
 /** The record as plain Turkish lines; shared by the prompt and the template. */
 export function recordFacts(row: DeliveryRow): string {
   const lines = [
-    `Sipariş: ${row.orderId}`,
+    disputeOrder(row.orderId),
     `Malzeme: ${row.materialName}`,
     `Sipariş miktarı: ${n(row.qty)} ${row.unit}`,
-    `Söz verilen teslim: ${day(row.promisedDeliveryDate)}`,
-    `Kayıtlı teslim: ${row.deliveryDate ? day(row.deliveryDate) : "yok"}`,
+    `Söz verilen teslim: ${formatDate(row.promisedDeliveryDate)}`,
+    `Kayıtlı teslim: ${row.deliveryDate ? formatDate(row.deliveryDate) : "yok"}`,
     `Kayıtlı gecikme: ${n(row.lateDays)} gün`,
     `Kayıtlı ret: ${n(row.rejectedQty)} ${row.unit}`,
     `Miktar uyuşmazlığı kaydı: ${row.quantityIssue ? "var" : "yok"}`,
@@ -32,10 +32,12 @@ export function recordFacts(row: DeliveryRow): string {
 
 /** Used when Claude is not available: the draft, framed by the record and a clear request. */
 export function templateDispute(row: DeliveryRow, draft: string): string {
-  const what = [`${row.orderId} numaralı siparişte (${row.materialName}, ${n(row.qty)} ${row.unit})`];
-  if (row.deliveryDate) what.push(`teslim ${day(row.deliveryDate)} olarak kayıtlı`);
+  const record = `${disputeOrder(row.orderId)} (${row.materialName}, ${n(row.qty)} ${row.unit})`;
+  const what = [`${record} için söz verilen tarih ${formatDate(row.promisedDeliveryDate)}`];
+  if (row.deliveryDate) what.push(`kayıtlı teslim tarihi ${formatDate(row.deliveryDate)}`);
   if (row.lateDays) what.push(`${n(row.lateDays)} gün gecikme işlenmiş`);
   if (row.rejectedQty) what.push(`${n(row.rejectedQty)} ${row.unit} ret görünüyor`);
+  if (row.quantityIssue) what.push("miktarlar uyuşmuyor");
   const body = draft.trim().replace(/\s+/g, " ");
   const capital = body.charAt(0).toLocaleUpperCase("tr-TR") + body.slice(1);
   const sentence = body ? (/[.!?]$/.test(body) ? capital : `${capital}.`) : "Bu kayıt hatalı.";
@@ -46,7 +48,8 @@ const ImprovedSchema = z.object({ text: z.string() });
 
 const SYSTEM = `You help a Turkish supplier write a dispute about one delivery record that lowers its score.
 Rewrite the supplier's draft as 2 to 4 short, polite, factual Turkish sentences addressed to the buyer:
-say which record (order number), what is recorded, what the supplier says is correct, and ask for a
+identify the delivery using the available order number or date, say what is recorded,
+what the supplier says is correct, and ask for a
 check and correction. Use only facts from the record and the draft; never invent dates, quantities,
 documents or names. If the draft gives no correct value, ask the buyer to check against the waybill.
 No greeting, no signature, no markdown.`;

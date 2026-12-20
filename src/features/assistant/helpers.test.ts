@@ -66,8 +66,8 @@ it("distinguishes confirmed, declared, unknown and insufficient capacity", () =>
 
 describe("comparisonBars", () => {
   it("scales both costs to the larger one", () => {
-    expect(comparisonBars(1_440_000, 0, 37_900)).toEqual({
-      wait: 1_440_000, plan: 37_900, waitShare: 1, planShare: 37_900 / 1_440_000,
+    expect(comparisonBars(1_440_000, 0, 1_800)).toEqual({
+      wait: 1_440_000, plan: 1_800, waitShare: 1, planShare: 1_800 / 1_440_000,
     });
   });
 

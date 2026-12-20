@@ -30,7 +30,7 @@ export interface CandidateInput {
 
 function estimateDelivery(leadTime: LeadTimeEstimate, daysAvailable: number, daysUntilDowntime: number) {
   const { basis, totalDaysSamples, totalDaysP50, totalDaysP80 } = leadTime;
-  if (basis === "stated") {
+  if (basis === "stated" && !totalDaysSamples.length) {
     const onTimeProbability = daysAvailable >= totalDaysP80 ? 0.9 : daysAvailable >= totalDaysP50 ? 0.5 : 0.1;
     return {
       onTimeProbability,
@@ -40,14 +40,20 @@ function estimateDelivery(leadTime: LeadTimeEstimate, daysAvailable: number, day
 
   let onTime = 0;
   let lateDays = 0;
-  for (const days of totalDaysSamples) {
-    if (days <= daysAvailable) onTime++;
-    lateDays += Math.max(0, days - daysUntilDowntime);
+  let weightSum = 0;
+  for (const [index, days] of totalDaysSamples.entries()) {
+    const weight = leadTime.sampleWeights?.[index] ?? 1;
+    weightSum += weight;
+    if (days <= daysAvailable) onTime += weight;
+    lateDays += weight * Math.max(0, days - daysUntilDowntime);
   }
-  const count = totalDaysSamples.length;
+  // Preserve one success and one failure of Laplace shrinkage per supplier.
+  // Combining prep and transit must not artificially multiply the sample size.
+  const count = leadTime.sampleWeights ? leadTime.samples : totalDaysSamples.length;
+  const timely = weightSum ? onTime / weightSum : 0;
   return {
-    onTimeProbability: (onTime + 1) / (count + 2),
-    expectedDelayDays: count ? Math.round((lateDays / count) * 10) / 10 : 0,
+    onTimeProbability: (timely * count + 1) / (count + 2),
+    expectedDelayDays: weightSum ? Math.round((lateDays / weightSum) * 10) / 10 : 0,
   };
 }
 

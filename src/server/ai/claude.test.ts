@@ -3,10 +3,13 @@ import { POST as chat } from "@/app/api/chat/route";
 import { POST as recommend } from "@/app/api/recommend/route";
 import { POST as dispute } from "@/app/api/disputes/improve/route";
 import { database } from "../db/client";
-import { aiUsage } from "../db/schema";
+import { aiUsage, materials } from "../db/schema";
+import { buildRecommendation, recommend as recommendPlan } from "../recommend";
 import { api, buyer, login, scopeFor, setupTestDatabase, snapshot } from "../test-db";
 import { chatWithClaude } from "./chat";
 import { parseWithClaude, rationaleWithClaude } from "./claude";
+import { explainRecommendation, templateRationale } from "./index";
+import { formatTryTr } from "./text";
 import { ANTHROPIC_MODEL, recordUsage } from "./usage";
 
 const { parse, toolRunner } = vi.hoisted(() => ({ parse: vi.fn(), toolRunner: vi.fn() }));
@@ -31,6 +34,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
   vi.resetAllMocks();
 });
 
@@ -43,6 +47,71 @@ function checkRequest(request: Record<string, unknown>) {
   }
   expect((request.messages as { role: string }[]).at(-1)?.role).toBe("user");
 }
+
+describe("Plan B explanations from Claude", () => {
+  async function boxPlan() {
+    return buildRecommendation(await snapshot(), {
+      materialId: "m-koli", qty: 2000, neededBy: "2026-12-23",
+      excludeSupplierId: "s-marmara-koli", includeNetwork: true,
+    });
+  }
+
+  it.each([
+    "Siz T1 firmasını seçin.",
+    "SİZİN için en uygun firma T1.",
+    "T1 firmasını seçmenizi öneririm.",
+    "T1 firmasını öneririz.",
+    "T1 için 2000 birim uygun.",
+    "T1 uygun. Teslim olasılığı %93. Siz karar verin.",
+  ])("falls back and logs only a tone warning for %s", async rationale => {
+    const plan = await boxPlan();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    parse.mockResolvedValueOnce({ usage, parsed_output: { rationale } });
+    expect(await explainRecommendation(plan, buyer.today)).toEqual({
+      aiUsed: false, rationale: templateRationale(plan, buyer.today),
+    });
+    expect(warn.mock.calls).toEqual([["[ai] rationale rejected: tone"]]);
+  });
+
+  it("sends display-ready facts and keeps a good answer with the names restored", async () => {
+    const plan = await boxPlan();
+    const rationale = "T1 firmasını öneririm, zamanında teslim olasılığı %93. MEVCUT için duruş maliyeti 1.440.000 TL.";
+    parse.mockResolvedValueOnce({ usage, parsed_output: { rationale } });
+    expect(await explainRecommendation(plan, buyer.today)).toEqual({
+      aiUsed: true,
+      rationale: rationale.replace("T1", plan.candidates[0].supplierName).replace("MEVCUT", plan.baseline!.supplierName),
+    });
+    const facts = parse.mock.calls[0][0].messages[0].content;
+    expect(facts).toContain("2.000 koli");
+    expect(facts).toContain(formatTryTr(plan.candidates[0].expectedTotalCostTry!));
+    expect(facts).not.toMatch(/2000|birim/);
+  });
+
+  it("uses the stored unit outside the demo catalogue and allows words ending in siz", async () => {
+    const plan = await boxPlan();
+    const material = (await snapshot()).materials.find(m => m.id === plan.request.materialId)!;
+    plan.request.materialId = "m-imported-roll";
+    await (await database()).insert(materials).values({
+      ...material, id: plan.request.materialId, name: "Ambalaj filmi", unit: "rulo", companyId: buyer.companyId,
+    });
+    parse.mockResolvedValueOnce({ usage, parsed_output: { rationale: "T1 uygun, diğer teslim tarihleri belirsiz." } });
+    expect((await explainRecommendation(plan, buyer.today)).aiUsed).toBe(true);
+    expect(parse.mock.calls[0][0].messages[0].content).toContain("2.000 rulo");
+  });
+
+  it.each([1, 2, 4])("keeps up to two sentences from a %i-sentence answer", async count => {
+    const plan = await boxPlan();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const sentences = ["T1 firmasını öneririm.", "Teslim olasılığı %93.", "Nakliye 1.800 TL.", "Hemen sor."];
+    const rationale = sentences.slice(0, count).join(" ");
+    parse.mockResolvedValueOnce({ usage, parsed_output: { rationale } });
+    const result = await recommendPlan(await snapshot(), plan.request);
+    const kept = sentences.slice(0, Math.min(count, 2)).join(" ").replace("T1", plan.candidates[0].supplierName);
+    expect(result.recommendation).toMatchObject({ aiUsed: true, rationale: kept + " Duruş maliyetleri tahminidir." });
+    expect(parse.mock.calls[0][0].system).toContain("en fazla 2 cümle");
+    expect(warn.mock.calls).toEqual(count > 2 ? [["[ai] rationale trimmed"]] : []);
+  });
+});
 
 describe("direct Claude requests", () => {
   it("bills the session user for structured outputs and chat, including cached tokens", async () => {

@@ -7,7 +7,9 @@ import { GET as portal } from "@/app/api/portal/route";
 import { POST as reset } from "@/app/api/reset/route";
 import { PUT as updateSettings } from "@/app/api/settings/route";
 import { GET as supplier } from "@/app/api/suppliers/[id]/route";
-import { getDeliveries, getOverview, getPortal, getSettings, getSupplierDetail, getSuppliers, scoredDeliveries } from "./queries";
+import { addDays } from "@/domain/dates";
+import { quoteFreight } from "@/domain/freight";
+import { getDeliveries, getOverview, getPortal, getSettings, getSupplierDetail, getSuppliers, orderArrival, scoredDeliveries } from "./queries";
 import { resetDataset } from "./store";
 import { api, buyer, login, snapshot, setupTestDatabase } from "./test-db";
 
@@ -35,6 +37,24 @@ function supplierRequest(body: unknown) {
 }
 
 describe("buyer queries", () => {
+  it("uses only this buyer's completed route history, with freight for fewer than three receipts", async () => {
+    const data = await snapshot();
+    const request = { supplierId, materialId, confirmedQty: 2000, confirmedDispatchDate: "2026-12-21" };
+    const route = data.orders.filter(o => o.companyId === data.currentCompanyId && o.supplierId === supplierId);
+    const other = data.deliveries.filter(d => !route.some(o => o.id === d.orderId));
+    data.deliveries = [...other, ...route.slice(0, 2).map(o => ({
+      orderId: o.id, dispatchDate: "2026-12-10", deliveryDate: "2026-12-14",
+    }))];
+    const freight = quoteFreight({
+      from: data.suppliers.find(s => s.id === supplierId)!.location,
+      to: data.companies.find(c => c.id === data.currentCompanyId)!.location,
+      material: data.materials.find(m => m.id === materialId)!, qty: request.confirmedQty,
+    });
+    expect(orderArrival(data, request)).toBe(addDays(request.confirmedDispatchDate, freight.transitDays));
+    data.deliveries.push({ orderId: route[2].id, dispatchDate: "2026-12-10", deliveryDate: "2026-12-11" });
+    expect(orderArrival(data, request)).toBe("2026-12-25");
+  });
+
   it("classifies completed and open orders, with lateness taking priority over dispatch", async () => {
     const data = await snapshot();
     data.deliveries.find(d => d.orderId === "po-259")!.dispatchDate = data.today;
@@ -134,7 +154,7 @@ describe("API mutations", () => {
     expect(getPortal(await snapshot()).requests[0]).toMatchObject({ id, companyId: "c1", status: "pending" });
     expect((await respond(supplierRequest({ status: "confirmed" }), context(id))).status).toBe(400);
     const confirmation = await respond(supplierRequest({
-      status: "confirmed", confirmedQty: 2250, confirmedDispatchDate: "2026-12-22",
+      status: "confirmed", confirmedQty: 2250, confirmedDispatchDate: "2026-12-22", unitPriceTry: 17.4,
     }), context(id));
     expect(await confirmation.json()).toMatchObject({ id, status: "confirmed" });
     const item = getSupplierDetail(await snapshot(), supplierId).materials.find(m => m.material.id === materialId)!;

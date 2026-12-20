@@ -1,6 +1,8 @@
 "use client";
 
-import { ArrowRight, Award, Inbox, ListChecks, MessageSquareWarning } from "lucide-react";
+import { ArrowRight, Award, Inbox, ListChecks, MessageSquareWarning, Package, ShieldCheck } from "lucide-react";
+import { m as trust } from "@/features/trust/messages";
+import { stageCopy } from "@/features/deliveries/messages";
 import Link from "next/link";
 import { RequestArt, ScoreArt, WarehouseArt } from "@/components/art";
 import { buttonClass, Card, PageHeader, QuickLinks, Stat } from "@/components/ui";
@@ -20,6 +22,7 @@ const copy = {
     `${buyers.toLocaleString("tr-TR")} alıcının ${deliveries.toLocaleString("tr-TR")} teslimatından`,
   waiting: "Yanıt bekleyen talep",
   confirmed: "Onayladığın talep",
+  completed: (count: number) => `${count.toLocaleString("tr-TR")} teslimat`,
   open: "Açık itiraz",
   dispute: "Yanlış kayda itiraz et",
 };
@@ -28,6 +31,8 @@ type HomeProps = { portal: PortalResponse; link: (path: string) => string };
 
 export function SupplierHome({ portal, link }: HomeProps) {
   const { today, supplier, requests, disputes, networkScore: score } = portal;
+  const completed = portal.scoreBasis.filter(row => row.deliveryDate && row.supplierId === supplier.id);
+  const onTime = completed.filter(row => row.lateDays === 0).length;
   const counts = requestCounts(requests);
   const urgent = mostUrgent(requests);
   const open = disputes.filter((item) => item.status === "open").length;
@@ -39,10 +44,12 @@ export function SupplierHome({ portal, link }: HomeProps) {
     <>
       <PageHeader title={copy.greeting(supplier.name)} subtitle={<time dateTime={today}>{formatLongDate(today)}</time>} />
       <div className="space-y-6 lg:space-y-8">
-        <div className="mx-auto max-w-3xl [&>ul]:grid [&>ul]:grid-cols-2 sm:[&>ul]:grid-cols-4">
+        <div className="mx-auto max-w-4xl [&>ul]:grid [&>ul]:grid-cols-2 sm:[&>ul]:grid-cols-3 md:[&>ul]:grid-cols-6">
           <QuickLinks items={[
             { label: m.requests, href: inbox, icon: <Inbox aria-hidden />, count: counts.pending },
+            { label: stageCopy.title, href: link("/tedarikci/siparisler"), icon: <Package aria-hidden /> },
             { label: m.score, href: scorePage, icon: <Award aria-hidden /> },
+            { label: trust.title, href: link("/tedarikci/sertifikalar"), icon: <ShieldCheck aria-hidden /> },
             { label: m.scoreBasis, href: basis, icon: <ListChecks aria-hidden /> },
             { label: m.disputes, href: link("/tedarikci/itirazlar"), icon: <MessageSquareWarning aria-hidden />, count: open },
           ]} />
@@ -85,7 +92,8 @@ export function SupplierHome({ portal, link }: HomeProps) {
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Stat label={copy.waiting} value={counts.pending} />
           <Stat label={copy.confirmed} value={counts.confirmed} />
-          <Stat label={m.onTime} value={score.score !== null && score.breakdown ? formatPercent(score.breakdown.onTimeRate) : "—"} />
+          <Stat label={m.onTime} value={completed.length ? formatPercent(onTime / completed.length) : "—"}
+            hint={score.deliveries > completed.length ? m.latest(completed.length) : copy.completed(completed.length)} />
           <Stat label={copy.open} value={open} />
         </div>
 

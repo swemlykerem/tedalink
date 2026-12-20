@@ -17,36 +17,56 @@ export const scoringConfig = {
 } as const;
 
 export const leadTimeConfig = {
-  /** Below this many historical orders the supplier's stated prep days are used. */
+  // History policy, product brief §6 and owner request 2026-12-20.
   minHistory: 5,
-  /** Road distance ≈ great-circle distance × this factor. ASSUMPTION. */
+  minRouteDeliveries: 3,
+  halfLifeDays: 90,
+  // ASSUMPTION (2026-12-20): fixed full-day Turkish holidays, plus dated closures as needed.
+  holidays: ["01-01", "04-23", "05-01", "05-19", "07-15", "08-30", "10-29"],
+  // ASSUMPTIONS (brief §6, 2026-12-20): road detour, speed (500 km in 9 h),
+  // part-load consolidation, parcel service radius and stated prep uncertainty.
   roadFactor: 1.3,
-  /** Road kilometres a truck covers per day. ASSUMPTION. */
-  kmPerDay: 500,
-  /** Extra day for consolidating a part load (parsiyel). ASSUMPTION. */
+  roadSpeedKmh: 500 / 9,
   ltlConsolidationDays: 1,
+  parcelSameDayRadiusKm: 300,
+  statedP80Factor: 1.3,
+  // Driving limit per owner specification, 2026-12-20.
+  maxDrivingHours: 9,
 } as const;
 
 export const freightConfig = {
-  /** Diesel, TRY per litre: Istanbul European side, 2026-12-15 (halktv.com.tr). */
+  // Istanbul European side, 2026-12-15 (halktv.com.tr).
   dieselTryPerLitre: 85.9,
-  /** Truck fuel use, litres per km. ASSUMPTION. */
-  truckLitresPerKm: 0.3,
-  /** Driver, tolls, wear and margin per km, TRY. ASSUMPTION. */
-  truckNonFuelTryPerKm: 25,
-  /** Fixed charge per full truckload, TRY. ASSUMPTION. */
-  ftlFixedTry: 3000,
-  /** Payload of a full truck, kg. ASSUMPTION. */
-  truckPayloadKg: 24000,
-  /** Part loads pay their share of a full truck times this premium. ASSUMPTION. */
-  ltlPremium: 1.5,
-  /** Minimum part-load charge, TRY. ASSUMPTION. */
-  ltlMinimumTry: 1500,
-  /** Parcel (kargo) up to this chargeable weight, kg. ASSUMPTION. */
+  // ASSUMPTIONS, owner brief 2026-12-20. Fixed TRY/day includes depreciation,
+  // insurance, kasko, inspection and parking. Wear covers tyres and maintenance.
+  vehicles: {
+    truck: { litresPer100Km: 28, fixedTryPerDay: 2400, wearTryPerKm: 4.5, payloadKg: 15000 },
+    semi: { litresPer100Km: 33, fixedTryPerDay: 3600, wearTryPerKm: 5.5, payloadKg: 24000 },
+    van: { litresPer100Km: 12, fixedTryPerDay: 1100, wearTryPerKm: 2, payloadKg: 1500 },
+  },
+  // Class 3, KGM 2026-07-01 tariff via hangikredi.com and mansethaber.com (2026-12-20).
+  osmangaziTry: 2225,
+  // ASSUMPTION, owner brief 2026-12-20: class 3 proxy on all road km and vehicles.
+  motorwayTryPerKm: 3.10,
+  // eleman.net 2026 gross monthly pay and alomaliye.com 2026 incentivised SGK
+  // employer factor, supplied 2026-12-20. Owner basis: 22 nine-hour days/month.
+  driverGrossTry: 65100,
+  employerFactor: 1.22,
+  workingDaysPerMonth: 22,
+  workHoursPerDay: 9,
+  // ASSUMPTIONS, owner brief 2026-12-20.
+  overnightTry: 900,
+  loadingHours: 1,
+  unloadingHours: 1,
+  margin: 0.12,
+  // ASSUMPTIONS, 2026-12-20: regular intercity lanes have a paying return load.
+  // Smaller shipments share a vehicle, with a minimum for carrier handling.
+  returnLoadFromKm: 100,
+  fullLoadShare: 0.6,
+  ltlMinimumTry: 1800,
+  // ASSUMPTIONS, brief §6, 2026-12-20: parcel tariff floor and desi divisor.
   parcelMaxKg: 50,
-  /** Parcel tariff: base + per chargeable kg, TRY. ASSUMPTION. */
   parcelBaseTry: 250,
   parcelTryPerKg: 15,
-  /** Volumetric weight divisor: cm³ / 3000 (common Turkish desi rule). ASSUMPTION to confirm per carrier. */
   volumetricDivisorCm3PerKg: 3000,
 } as const;

@@ -1,6 +1,5 @@
-import { addDays } from "@/domain/dates";
-import { daysBetween } from "@/domain/dates";
-import type { Candidate, IsoDate } from "@/domain/types";
+import { addDays, daysBetween } from "@/domain/dates";
+import type { Candidate, IsoDate, Recommendation } from "@/domain/types";
 import type { RecommendRequestBody } from "@/lib/api-types";
 
 // The baseline has no material price. Compare only downtime and added freight.
@@ -19,6 +18,10 @@ export function isTruePlan(candidate: Candidate, qty: number, neededBy: IsoDate,
     (candidate.availability.status === "confirmed" || candidate.availability.status === "declared");
   const expectedDays = candidate.leadTime.totalDaysP50 + candidate.expectedDelayDays;
   return profileSafe && hasCapacity && expectedDays <= daysBetween(today, neededBy);
+}
+
+export function matchingPlans({ candidates, request }: Pick<Recommendation, "candidates" | "request">, today: IsoDate) {
+  return candidates.filter(candidate => isTruePlan(candidate, request.qty, request.neededBy, today));
 }
 
 /** The two costs the comparison draws, and each bar's share of the larger one (0–1). */

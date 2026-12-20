@@ -2,6 +2,8 @@ import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import RegisterPage from "@/app/(auth)/kayit/page";
+import LoginPage from "@/app/(auth)/giris/page";
+import VerifyPage from "@/app/(auth)/eposta-dogrula/page";
 import ForgotPage from "@/app/(auth)/sifremi-unuttum/page";
 import ResetPage from "@/app/(auth)/sifre-yenile/page";
 import { Register, SignIn, Verified, VerifyEmail } from "./Access";
@@ -15,6 +17,7 @@ vi.mock("next/server", () => ({ connection: async () => {} }));
 
 const params = new URLSearchParams();
 vi.mock("next/navigation", () => ({
+  redirect: (path: string) => { throw new Error(path); },
   useSearchParams: () => params,
   useParams: () => ({ id: "i1" }),
 }));
@@ -30,6 +33,14 @@ describe("auth pages", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("SIGNUP_ENABLED", undefined);
     try {
+      const login = renderToStaticMarkup(await LoginPage());
+      expect(login).toContain('id="ornek"');
+      expect(login.match(/Örnek hesapla dene/g)).toHaveLength(1);
+      expect(login).not.toContain(copy.forgot);
+      expect(login).not.toMatch(/\/kayit|sifremi-unuttum|Hesabın yok mu/);
+      const guest = renderToStaticMarkup(createElement(GuestInvite, { path: "/davet/i1", canRegister: false }));
+      expect(guest).not.toMatch(/\/kayit|hesap oluştur/);
+      expect(renderToStaticMarkup(await VerifyPage())).not.toContain("/kayit");
       const registration = renderToStaticMarkup(await RegisterPage());
       expect(registration).toContain(copy.signupClosed.replace("'", "&#x27;"));
       expect(registration).toContain('href="/giris#ornek"');
@@ -50,6 +61,9 @@ describe("auth pages", () => {
       vi.stubEnv("NODE_ENV", env);
       vi.stubEnv("SIGNUP_ENABLED", flag);
       try {
+        const login = renderToStaticMarkup(await LoginPage());
+        expect(login).toContain(copy.forgot);
+        expect(login).toContain('href="/sifremi-unuttum');
         expect((await RegisterPage()).type).toBe(Register);
         expect((await ForgotPage()).type).toBe(ForgotPassword);
         expect((await ResetPage()).type).toBe(ResetPassword);
@@ -60,7 +74,7 @@ describe("auth pages", () => {
   );
 
   it("shows sign-in, recovery and the example area even while accounts load", () => {
-    const html = render(SignIn, "sonra=%2Fdavet%2Fi1");
+    const html = render(() => createElement(SignIn, { canRegister: true }), "sonra=%2Fdavet%2Fi1");
     expect(html).toMatch(/autocomplete="current-password"/i);
     expect(html).toContain(copy.show);
     expect(html).toContain("/sifremi-unuttum?sonra=%2Fdavet%2Fi1");
@@ -80,8 +94,9 @@ describe("auth pages", () => {
   });
 
   it("handles verification with a missing address or an invalid callback", () => {
-    expect(render(VerifyEmail, "e=a%40example.invalid")).toContain("a@example.invalid");
-    expect(render(VerifyEmail)).toContain('name="email"');
+    const verify = () => createElement(VerifyEmail, { canRegister: true });
+    expect(render(verify, "e=a%40example.invalid")).toContain("a@example.invalid");
+    expect(render(verify)).toContain('name="email"');
     expect(render(Verified)).toContain(copy.verified);
     expect(render(Verified, "error=INVALID_TOKEN")).toContain(copy.invalidLink);
   });
@@ -103,8 +118,8 @@ describe("auth pages", () => {
   });
 
   it("preserves guest invitations and translates the role", () => {
-    expect(render(Invitation)).toContain('role="status"');
-    const guest = renderToStaticMarkup(createElement(GuestInvite, { path: "/davet/i1" }));
+    expect(render(() => createElement(Invitation, { canRegister: true }))).toContain('role="status"');
+    const guest = renderToStaticMarkup(createElement(GuestInvite, { path: "/davet/i1", canRegister: true }));
     expect(guest).toContain("/giris?sonra=%2Fdavet%2Fi1");
     expect(guest).toContain("/kayit?sonra=%2Fdavet%2Fi1");
     const details = renderToStaticMarkup(createElement(InviteDetails, { name: "A & B", role: "manager" }));
@@ -112,15 +127,28 @@ describe("auth pages", () => {
     expect(details).toContain(copy.roles.manager);
   });
 
-  it("offers direct example links and handles a missing selection", () => {
-    expect(render(SwitchAccount)).toContain(copy.noAccount);
+  it.each(["", "hesap=s-b", "hesap=buyer&hesap=s-b", "hesap=%20buyer"])("redirects invalid selections (%s)", query => {
+    expect(() => render(SwitchAccount, query)).toThrow("/giris#ornek");
+  });
+
+  it("offers just the two example links with their roles and actions", () => {
     expect(render(SwitchAccount, "hesap=buyer")).toContain(copy.switching);
+    expect(render(SwitchAccount, "hesap=s-inegol-ambalaj")).toContain(copy.switching);
     expect(renderToStaticMarkup(createElement(AccountList, { accounts: [] }))).toContain(copy.noExamples);
     const html = renderToStaticMarkup(createElement(AccountList, { accounts: [
       { kind: "buyer", label: "A", account: "buyer" },
       { kind: "supplier", label: "B", account: "s-b" },
+      { kind: "supplier", label: "İnegöl Ambalaj", account: "s-inegol-ambalaj" },
     ] }));
     expect(html).toContain("/demo/gecis?hesap=buyer");
-    expect(html).toContain("/demo/gecis?hesap=s-b");
+    expect(html).toContain("/demo/gecis?hesap=s-inegol-ambalaj");
+    expect(html).not.toContain("hesap=s-b");
+    expect(html).toContain("A — Üretici");
+    const [buyer, supplier] = html.split("</a>");
+    expect(buyer).toContain("Otomotiv yan sanayi · Bursa");
+    expect(supplier).not.toContain("Otomotiv yan sanayi");
+    expect(html).toContain("İnegöl Ambalaj — Tedarikçi");
+    expect(html).toContain(copy.tryBuyer);
+    expect(html).toContain(copy.trySupplier);
   });
 });

@@ -7,6 +7,7 @@ import type { Supplier } from "@/domain/types";
 import { ApiContent, RetryNote } from "@/features/overview/ApiContent";
 import { useMember } from "@/features/session/SessionProvider";
 import { useSupplierArea } from "@/features/supplier-area/SupplierContext";
+import { companyTypes } from "@/features/suppliers/messages";
 import type { SettingsResponse } from "@/lib/api-types";
 import { categoryLabels } from "@/lib/labels";
 
@@ -23,7 +24,9 @@ export function StorePreview({ supplier, score }: { supplier: Supplier; score: n
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="space-y-2">
           <h3 className="text-lg font-semibold">{supplier.name}</h3>
-          <p className="text-muted">{supplier.location.city}</p>
+          <p className="text-muted">
+            {[supplier.location.city, supplier.companyType && companyTypes[supplier.companyType]].filter(Boolean).join(" · ")}
+          </p>
           <div className="flex flex-wrap gap-2">
             {supplier.categories.map((category) => <Badge key={category}>{categoryLabels[category]}</Badge>)}
             {!supplier.categories.length && <p className="text-xs text-muted">{m.empty}</p>}

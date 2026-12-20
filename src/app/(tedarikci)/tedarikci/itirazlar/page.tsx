@@ -9,8 +9,8 @@ export default function DisputesPage() {
   return (
     <SessionPage>
       <PortalContent title={m.disputes}>
-        {({ disputes }, { link }) => (
-          <Disputes disputes={disputes} basisHref={link("/tedarikci/puan") + "#dayanak"} />
+        {({ disputes }, { link, reload }) => (
+          <Disputes disputes={disputes} reload={reload} basisHref={link("/tedarikci/puan") + "#dayanak"} />
         )}
       </PortalContent>
     </SessionPage>

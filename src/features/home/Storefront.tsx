@@ -1,13 +1,16 @@
 "use client";
 
-import { Cog, Droplets, Flame, Nut, Package, SprayCan, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, ChartNoAxesColumn, Cog, Droplets, Flame, Nut, Package, SprayCan, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { RequestArt, ScoreArt } from "@/components/art";
-import { buttonClass, EmptyState, SectionTitle, Spinner } from "@/components/ui";
+import { buttonClass, EmptyState, QuickLinks, SectionTitle, Spinner } from "@/components/ui";
 import type { MaterialCategory } from "@/domain/types";
+import { messages as impact } from "@/features/impact/messages";
+import { useImpact } from "@/features/impact/useImpact";
 import { RetryNote } from "@/features/overview/ApiContent";
 import type { MaterialsResponse } from "@/lib/api-types";
 import { useApi } from "@/lib/client";
+import { formatTry } from "@/lib/format";
 import { categoryTiles } from "./home";
 import { messages as m } from "./messages";
 
@@ -56,12 +59,37 @@ function CategoryTiles() {
   );
 }
 
+function ImpactShortcut() {
+  const { data, loading, error, reload } = useImpact();
+  return (
+    <div className="flex items-center gap-4 sm:gap-8">
+      <div className="[&>ul]:grid-cols-1">
+        <QuickLinks items={[{ href: "/kazanim", label: impact.link, icon: <ChartNoAxesColumn /> }]} />
+      </div>
+      {error ? <RetryNote error={error} retry={reload} /> : (
+        <Link href="/kazanim" className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-line p-4 hover:border-ink sm:p-5">
+          <span className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <span className="text-sm text-muted">{impact.headline}</span>
+            {loading && !data ? <Spinner /> : (
+              <span className="text-2xl font-light tracking-tight tabular-nums">{data && formatTry(data.avoidedTry)}</span>
+            )}
+          </span>
+          <ArrowUpRight aria-hidden size={18} className="shrink-0" />
+        </Link>
+      )}
+    </div>
+  );
+}
+
 export function Categories() {
   return (
-    <section>
-      <SectionTitle title={m.categories} subtitle={m.categoryText} action={{ href: "/malzemeler", label: m.all }} />
-      <CategoryTiles />
-    </section>
+    <>
+      <ImpactShortcut />
+      <section>
+        <SectionTitle title={m.categories} subtitle={m.categoryText} action={{ href: "/malzemeler", label: m.all }} />
+        <CategoryTiles />
+      </section>
+    </>
   );
 }
 

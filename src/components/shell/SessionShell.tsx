@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { redirect, usePathname } from "next/navigation";
-import { createContext, Suspense, useContext, type ReactNode } from "react";
+import { redirect, usePathname, useSearchParams } from "next/navigation";
+import { createContext, lazy, Suspense, useContext, type ReactNode } from "react";
 import { buttonClass, Spinner } from "@/components/ui";
 import { ChatPanel, SupplierChatPanel } from "@/features/chat/ChatPanel";
 import { RetryNote } from "@/features/overview/ApiContent";
@@ -24,6 +24,18 @@ const m = {
 type Props = { area: OrganizationKind | "account"; children: ReactNode };
 const main = "mx-auto max-w-7xl px-5 py-8 lg:px-8";
 const loading = <div className="grid min-h-64 place-items-center"><Spinner /></div>;
+const NotificationTarget = lazy(() => import("@/features/notifications/NotificationTarget"));
+
+function SignedInContent({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  const id = useSearchParams().get("bildirim");
+  if (!id || !/^\/(uretici|talepler|suppliers\/[^/]+|tedarikci\/(talepler|itirazlar))$/.test(path)) return children;
+  return (
+    <Suspense fallback={loading}>
+      <NotificationTarget key={path + ":" + id} path={path} id={id} />
+    </Suspense>
+  );
+}
 
 // Render the route segment immediately, but mount its data hooks only after the session check.
 const SessionPending = createContext(false);
@@ -105,7 +117,7 @@ function Shell({ area, children }: Props) {
       <SupplierProvider key={key}>
         <Page chat={area !== "account" && <SupplierChatPanel />}>
           <SupplierHeader />
-          <main id="main" className={main}>{children}</main>
+          <main id="main" className={main}><SignedInContent>{children}</SignedInContent></main>
         </Page>
       </SupplierProvider>
     );
@@ -114,7 +126,7 @@ function Shell({ area, children }: Props) {
     <Page key={key} chat={area !== "account" && <ChatPanel role="buyer" />}>
       <BuyerHeader />
       <main id="main" className={main + (organization.isDemo ? "" : " " + styles.realCompany)}>
-        {children}
+        <SignedInContent>{children}</SignedInContent>
       </main>
     </Page>
   );

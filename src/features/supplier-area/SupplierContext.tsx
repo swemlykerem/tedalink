@@ -1,11 +1,12 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import { useRequestRefresh } from "@/features/requests/useRequestRefresh";
 import { useMember } from "@/features/session/SessionProvider";
 import type { PortalResponse } from "@/lib/api-types";
 import { useApi } from "@/lib/client";
 
-// Kept for the old landing page.
+// Kept for the older landing page components.
 export const DEFAULT_SUPPLIER = "s-inegol-ambalaj";
 
 type SupplierArea = {
@@ -26,6 +27,7 @@ export function SupplierProvider({ children }: { children: ReactNode }) {
   const supplierId = me.organization.supplierId ?? "";
   const { data, loading, error, reload } = useApi<PortalResponse>(supplierId ? "/api/portal" : null);
   const portal = supplierId && data?.supplier?.id === supplierId ? data : null;
+  useRequestRefresh(reload, !!portal && !loading);
   // Compatibility only. Changing the supplier requires signing into another account.
   const choose = () => {};
   return (

@@ -1,5 +1,5 @@
-// The data contract every part of the app shares: the domain, the server and the pages
-// all build against these shapes.
+// The data contract every part of the app shares.
+// Shared shapes of the domain model; every module builds against these.
 
 /** Calendar date 'YYYY-MM-DD' (Europe/Istanbul), no time of day. */
 export type IsoDate = string;
@@ -39,16 +39,24 @@ export interface Supplier {
   zone?: string;
   employeeRange?: string;
   foundedYear?: number;
-  companyType?: "manufacturer" | "distributor";
+  companyType?: "manufacturer" | "subcontractor" | "distributor";
   portalStatus?: "joined" | "invited" | "notInvited";
   /** A sole proprietorship's score is personal data under KVKK (Law 6698). */
   isSoleProprietorship: boolean;
 }
 
-export type CertificateKind = "ISO 9001" | "IATF 16949" | "ISO 14001" | "FSC";
+export type CertificateKind = "ISO 9001" | "IATF 16949" | "ISO 14001" | "ISO 45001" | "FSC" | "TSE" | "CE" | "other";
 
 export interface SupplierCertificate {
   kind: CertificateKind;
+  id?: string;
+  otherName?: string;
+  number?: string;
+  issuer?: string;
+  validFrom?: IsoDate;
+  documentUrl?: string;
+  verifiedBy?: string;
+  verifiedOn?: IsoDate;
   expiresOn: IsoDate;
   source: "verified" | "declared";
 }
@@ -101,8 +109,11 @@ export interface StockLevel {
   updatedAt: IsoDate;
 }
 
+export type VehicleType = "truck" | "semi" | "van";
+
 /** Which supplier offers which material. */
 export interface SupplierMaterial {
+  vehicleType?: VehicleType;
   supplierId: string;
   materialId: string;
   /** Supplier's stated working days from order to dispatch. */
@@ -209,6 +220,14 @@ export interface Dataset {
   approvals: Approval[];
   capacity: CapacityEntry[];
   orders: PurchaseOrder[];
+  /** Sample lots are tracked separately from production and purchasing history. */
+  sampleOrders?: PurchaseOrder[];
+  orderStages?: {
+    orderId: string;
+    stage: "received" | "production" | "inspection" | "packed" | "dispatched" | "delivered";
+    at: string;
+    note?: string;
+  }[];
   deliveries: Delivery[];
   disputes: Dispute[];
   availabilityRequests: AvailabilityRequest[];
@@ -244,7 +263,9 @@ export interface SupplierScore {
 }
 
 export interface LeadTimeEstimate {
-  /** Calendar days from order to dispatch. */
+  /** When confirmed, prep includes time until this date plus historical overruns. */
+  confirmedDispatchDate?: IsoDate;
+  /** Working days from order to dispatch. */
   prepDaysP50: number;
   prepDaysP80: number;
   transitDays: number;
@@ -255,13 +276,31 @@ export interface LeadTimeEstimate {
   samples: number;
   /** "stated": too little history, the supplier's stated prep days were used. */
   basis: "history" | "stated";
-  /** Order-to-delivery days per historical sample (prep sample + this buyer's transit). */
+  /** Possible calendar-day durations from order to delivery. */
   totalDaysSamples: number[];
+  /** Relative frequencies aligned with totalDaysSamples. */
+  sampleWeights?: number[];
+  /** Completed buyer-route receipts used, zero for a distance estimate. */
+  transitSamples?: number;
 }
 
 export type FreightMode = "parcel" | "ltl" | "ftl";
 
 export interface FreightQuote {
+  vehicleType?: VehicleType;
+  returnLoad?: boolean;
+  loadShare?: number;
+  trips?: number;
+  breakdown?: {
+    fuel: number;
+    tolls: number;
+    driver: number;
+    fixed: number;
+    wear: number;
+    handling: number;
+    margin: number;
+    minimumAdjustment: number;
+  };
   mode: FreightMode;
   distanceKm: number;
   chargeableKg: number;

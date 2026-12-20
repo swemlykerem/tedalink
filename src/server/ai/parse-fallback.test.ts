@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Material } from "@/domain/types";
+import { messages } from "@/features/assistant/messages";
 import { matchMaterial, parseNeededBy, parseQuantity, parseRequestByRules } from "./parse-fallback";
 
 const material = (id: string, name: string, category: Material["category"]): Material => ({
@@ -22,6 +23,23 @@ const materials: Material[] = [
 const TODAY = "2026-12-20";
 
 describe("parseRequestByRules", () => {
+  it("fills both examples offline, counting next Thursday from the next Monday (Mon–Sun weeks)", () => {
+    expect(messages.examples.map(({ text }) => parseRequestByRules(text, materials, TODAY))).toMatchObject([
+      { materialId: "m-koli", qty: 2000, neededBy: "2026-12-23" },
+      { materialId: "m-kaplama", qty: 800, neededBy: "2026-12-24" },
+    ]);
+    expect(parseNeededBy("Gelecek hafta perşembe", "2026-12-21")).toBe("2026-12-31");
+  });
+
+  it.each([
+    ["BUGÜN", "20"], ["yarına", "21"], ["ÖBÜR GÜNE", "22"], ["bu pazar", "20"],
+    ["Bu Pazartesi", "21"], ["SALI’YA", "22"], ["Çarşamba'ya", "23"], ["PERŞEMBE'YE", "24"],
+    ["cumaya", "25"], ["cumartesiye", "26"], ["gelecek hafta pazar", "27"],
+    ["4 GÜN İÇİNDE", "24"], ["24 ARALIK", "24"], ["24 Aralık’a kadar", "24"],
+  ])("reads %s relative to Sunday", (text, day) => {
+    expect(parseNeededBy(text, TODAY)).toBe("2026-12-" + day);
+  });
+
   it("reads the hero sentence", () => {
     expect(parseRequestByRules(
       "23 Aralık'a kadar 2.000 koli lazım, Marmara yetiştiremiyor",

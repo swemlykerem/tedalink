@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   return withBody(request, schema, async body => {
     if (body.supplierId && body.supplierId !== scope.supplierId) return forbidden();
     const row = deliveryRowFor(await loadDataset(scope), scope.supplierId!, body.orderId);
-    if (!row) return error(404, "Sipariş bu tedarikçiye ait değil.");
+    if (!row?.deliveryDate) return error(404, "Teslimat kaydı bulunamadı.");
     return json(await improveDispute(row, body.text, scope.userId));
   });
 }

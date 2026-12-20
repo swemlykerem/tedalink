@@ -10,7 +10,7 @@ export const chatMessages = {
   thinking: "Bakıyorum…",
   clear: "Yeni sohbet",
   failed: "Cevap alınamadı. Biraz sonra tekrar dene.",
-  rulesNote: "Yapay zekâ kapalı: hazır cevaplarla yanıtlıyorum.",
+  rulesNote: "Bu yanıtı kayıtlarından kurallarla hazırladım.",
   privacy: "Kişisel bilgi yazma. Asistan işlem yapmaz; seni ilgili sayfaya yönlendirir.",
   you: "Sen",
   assistant: "Asistan",

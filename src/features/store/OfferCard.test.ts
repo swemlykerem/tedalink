@@ -9,7 +9,8 @@ import { OfferCard, SupplierDemoLink, Warnings } from "./OfferCard";
 vi.mock("@/features/cart/store", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/features/cart/store")>(), useCart: vi.fn(() => []),
 }));
-vi.mock("@/features/session/SessionProvider", () => ({ useMember: () => ({ me: { organization: { isDemo: false } } }) }));
+const useMember = vi.hoisted(() => vi.fn(() => ({ me: { organization: { isDemo: false } } })));
+vi.mock("@/features/session/SessionProvider", () => ({ useMember }));
 
 function render(candidate: Candidate = best) {
   return renderToStaticMarkup(createElement(OfferCard, {
@@ -25,11 +26,20 @@ it("shows price, arrival from P50, freight and actions", () => {
   }
 });
 
-it("shows the supplier shortcut only for the demo company", () => {
-  expect(renderToStaticMarkup(createElement(SupplierDemoLink, { isDemo: true, href: "/supplier/inbox" })))
-    .toContain("Demo: tedarikçi ekranına geç →");
-  expect(renderToStaticMarkup(createElement(SupplierDemoLink, { isDemo: false, href: "/supplier/inbox" })))
-    .toBe("");
+it("shows the trip vehicle and charge before opening offer details", () => {
+  const html = render({ ...best, freight: { ...best.freight, vehicleType: "truck" } });
+  expect(html.split("Teklif ayrıntıları")[0]).toContain("Nakliye 2.500 TL (parsiyel, 100 km) · kamyon");
+});
+
+it("shows the named shortcut only between example accounts", () => {
+  const props = { supplierId: "s-inegol-ambalaj", supplierName: "İnegöl Ambalaj" };
+  expect(renderToStaticMarkup(createElement(SupplierDemoLink, props))).toBe("");
+  const example = { me: { organization: { isDemo: true } } };
+  useMember.mockReturnValueOnce(example).mockReturnValueOnce(example);
+  const html = renderToStaticMarkup(createElement(SupplierDemoLink, props));
+  expect(html).toContain("İnegöl Ambalaj olarak yanıtla →");
+  expect(html).toContain("/demo/gecis?hesap=s-inegol-ambalaj&amp;sonra=/tedarikci/talepler");
+  expect(renderToStaticMarkup(createElement(SupplierDemoLink, { ...props, supplierId: "s-sakarya-karton" }))).toBe("");
 });
 
 it("renders the three summary tiles", () => {

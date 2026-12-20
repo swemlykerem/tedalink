@@ -38,6 +38,10 @@ export const confidenceLabels: Record<SupplierScore["confidence"], string> = {
   low: "Düşük güven", medium: "Orta güven", high: "Yüksek güven",
 };
 
+export function orderLabel(id: string) {
+  return `Sipariş ${id.replace(/^po-(\d+)$/, "$1")}`;
+}
+
 export const messages = {
   home: "Ana Sayfa",
   loadError: "Tedarikçi bilgileri yüklenemedi.",
@@ -96,7 +100,7 @@ export const messages = {
     rejected: "Reddedildi",
   },
   disputeTitle: (orderId: string, material: string, promised: string) =>
-    `${orderId} · ${material} · söz verilen ${promised}`,
+    `${orderLabel(orderId)} · ${material} · söz verilen ${promised}`,
   disputeIntro: "Bu kayıtta yanlış olanı yaz. Alıcı itirazını görür; kabul ederse kayıt puanından çıkar.",
   quickReasons: [
     "Teslim tarihi yanlış girilmiş.",
@@ -104,15 +108,14 @@ export const messages = {
     "Ret miktarı yanlış girilmiş.",
   ],
   quickReasonsLabel: "Hazır gerekçe",
-  improve: "AI ile düzenle",
+  improve: "Yapay zekâyla düzenle",
   improving: "Düzenleniyor…",
   improveHint: "Birkaç kelime yaz; kayıttaki bilgilerle net bir itiraz metnine çevirelim.",
   improved: "Metin kayıttaki bilgilerle düzenlendi. Göndermeden önce kontrol et.",
-  improvedTemplate: "Metin hazır şablonla düzenlendi (yapay zekâ şu an kapalı). Göndermeden önce kontrol et.",
+  improvedTemplate: "Metin şablonla düzenlendi. Göndermeden önce kontrol et.",
   improveError: "Metin düzenlenemedi. Tekrar dene.",
   disputes: "İtirazlarım",
   noDisputes: "Henüz itirazın yok",
   disputeHint: "Teslimat kayıtlarında bir hata varsa ilgili satırdan itiraz edebilirsin.",
   viewBasis: "Puanın dayanağını gör",
-  order: "Sipariş",
 };

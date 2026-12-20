@@ -7,8 +7,57 @@ import { stockCoverDays } from "../src/domain/stock";
 import { materialUse } from "../src/domain/production";
 import type { Dataset, Location, PurchaseOrder } from "../src/domain/types";
 import { capabilityLabels } from "../src/features/suppliers/messages";
+import { messages as risk } from "../src/features/risk/messages";
+import { formatDate, formatDays, formatTry } from "../src/lib/format";
+import { getOverview, getStock, getSuppliers } from "../src/server/queries";
+import { buildRecommendation } from "../src/server/recommend";
 
 const data = json as Dataset;
+const demoBuyer = {
+  ...data,
+  stock: json.stock.filter(s => s.companyId === data.currentCompanyId),
+  availabilityRequests: data.availabilityRequests.filter(r => r.companyId === data.currentCompanyId),
+};
+
+describe("Nilüfer buyer home", () => {
+  it("preserves the ordered risk centre, including dates, reasons and visible stock cover", () => {
+    const { risks, kpis } = getOverview(demoBuyer);
+    expect(kpis).toMatchObject({ openOrders: 5, lateOpenOrders: 3, atRiskValueTry: 151403, onTimeRate90d: 61 / 72 });
+    expect(risk.headline(risks.length)).toBe("Bugün 5 sipariş seni bekliyor");
+    expect(formatTry(risks.reduce((sum, row) => sum + row.expectedDowntimeCostTry, 0))).toBe("1.920.000 TL");
+    expect(risks.map(row => [
+      row.orderId, row.supplierName, row.materialId, row.qty, row.promisedDeliveryDate,
+      row.prefill.neededBy, row.expectedArrival, row.downtimeFrom, row.stockCoverDays,
+      row.expectedDelayDays, row.expectedDowntimeCostTry, row.reason,
+    ])).toEqual([
+      ["po-41", "Marmara Koli", "m-koli", 2000, "2026-12-22", "2026-12-23", "2026-12-29",
+        "2026-12-23", null, 6, 1440000, "Tedarikçi müsaitlik talebini reddetti."],
+      ["po-238", "Yivkent Bağlantı", "m-civata", 30000, "2026-12-18", "2026-12-23", "2026-12-23",
+        "2026-12-21", 1, 2, 480000, "Stok 1 gün yeter, teslimat stok bittikten 2 gün sonra bekleniyor."],
+      ["po-288", "Kıvrılım Sanayi Malzemeleri", "m-yag", 350, "2026-12-18", "2026-12-23", "2026-12-23",
+        "2026-12-26", 6, 0, 0, "Teslimat 2 gün gecikti."],
+      ["po-361", "Bursa Kaplama", "m-kaplama", 500, "2026-12-19", "2026-12-23", "2026-12-22",
+        "2026-12-23", null, 0, 0, "Teslimat 1 gün gecikti."],
+      ["po-259", "Yivkent Bağlantı", "m-somun", 25000, "2026-12-22", "2026-12-23", "2026-12-23",
+        "2026-12-23", null, 0, 0, "Teslimatın 1 gün gecikmesi bekleniyor."],
+    ]);
+    expect(formatDays(risks[0].expectedDelayDays)).toBe("6 gün");
+    expect(risk.lineStops(formatDate(risks[1].downtimeFrom))).toBe("Hat durur: 21 Ara 2026");
+    expect(risk.covered(formatDate(risks[2].downtimeFrom))).toBe("Stok 26 Ara 2026 tarihine kadar yetiyor.");
+  });
+
+  it("keeps İnegöl's buyer score and the December 23 box plan", () => {
+    const { items } = getSuppliers(demoBuyer);
+    expect(items.find(s => s.id === "s-inegol-ambalaj")?.companyScore).toMatchObject({ score: 95, deliveries: 25 });
+    const { candidates } = buildRecommendation(demoBuyer, {
+      materialId: "m-koli", qty: 2000, neededBy: "2026-12-23", includeNetwork: true,
+      excludeSupplierId: "s-marmara-koli",
+    });
+    expect(candidates[0]).toMatchObject({ supplierId: "s-inegol-ambalaj", expectedTotalCostTry: 38200 });
+    expect(Math.round(candidates[0].onTimeProbability * 100)).toBe(95);
+  });
+});
+
 it("keeps fourteen days of round-the-clock material consumption for the demo buyer", () => {
   expect(data.products.every(p => p.companyId === "c1")).toBe(true);
   expect(data.productionPlan.every(p => p.companyId === "c1")).toBe(true);
@@ -37,7 +86,7 @@ function transit(from: Location, to: Location) {
   const cosine = Math.sin(from.lat * rad) * Math.sin(to.lat * rad)
     + Math.cos(from.lat * rad) * Math.cos(to.lat * rad) * Math.cos((from.lon - to.lon) * rad);
   const roadKm = 6371 * Math.acos(Math.min(1, cosine)) * leadTimeConfig.roadFactor;
-  return Math.max(1, Math.ceil(roadKm / leadTimeConfig.kmPerDay));
+  return Math.max(1, Math.ceil(roadKm / (leadTimeConfig.roadSpeedKmh * leadTimeConfig.maxDrivingHours)));
 }
 
 function lateDays(o: PurchaseOrder) {
@@ -108,6 +157,18 @@ describe("seed integrity", () => {
     for (const r of availabilityRequests) {
       expect(r.createdAt <= today).toBe(true);
       if (r.respondedAt) expect(r.createdAt <= r.respondedAt && r.respondedAt <= today).toBe(true);
+    }
+  });
+
+  it("seeds a vehicle per offer and a usable receipt history on every existing buyer route", () => {
+    for (const offer of supplierMaterials) {
+      expect(offer.vehicleType).toBe(offer.materialId === "m-kaplama" ? "van"
+        : offer.materialId === "m-palet" ? "semi" : "truck");
+    }
+    for (const id of new Set(orders.filter(row => row.companyId === "c1").map(row => row.supplierId))) {
+      const rows = completed(id, "c1");
+      expect(rows.length, id).toBeGreaterThanOrEqual(3);
+      expect(rows.every(row => !!delivery.get(row.id)?.dispatchDate), id).toBe(true);
     }
   });
 
@@ -199,10 +260,37 @@ describe("seed integrity", () => {
 });
 
 describe("demo account coverage", () => {
-  it("gives every supplier login a complete profile and inbox activity", () => {
+  it("gives each supplier a distinct profile, location and relevant line of business", () => {
+    const profiles = suppliers.map(s => [s.employeeRange, s.foundedYear, s.companyType].join("/"));
+    expect(new Set(profiles).size).toBe(suppliers.length);
+    const locations = [...companies, ...suppliers].map(s => s.location.lat + "/" + s.location.lon);
+    expect(new Set(locations).size).toBe(locations.length);
+    for (const s of suppliers) {
+      expect(s.employeeRange).toMatch(/^\d+-\d+$/);
+      expect(s.foundedYear).toBeGreaterThanOrEqual(1975);
+      expect(s.foundedYear).toBeLessThanOrEqual(2020);
+      const listings = supplierMaterials.filter(item => item.supplierId === s.id);
+      expect(listings.length, s.id).toBeGreaterThan(0);
+      const processor = s.categories.some(c => c === "coating" || c === "heat-treatment");
+      const maker = s.categories.includes("fasteners") || listings.some(item => item.materialId === "m-koli");
+      expect(s.companyType, s.id).toBe(processor ? "subcontractor" : maker ? "manufacturer" : "distributor");
+    }
+  });
+
+  it("shows network scores for the main packaging and coating alternatives", () => {
+    const { items } = getSuppliers(demoBuyer);
+    for (const id of ["s-inegol-ambalaj", "s-sakarya-karton", "s-izmit-yuzey", "s-erginova-yuzey"]) {
+      const { networkScore } = items.find(item => item.id === id)!;
+      expect(networkScore.distinctBuyers, id).toBeGreaterThanOrEqual(3);
+      expect(networkScore.score, id).toEqual(expect.any(Number));
+    }
+  });
+
+  it("gives every supplier login a complete profile and leaves İnegöl ready for the live request", () => {
     for (const { id } of accounts) {
       if (company.has(id)) continue;
-      const { capabilities = [], certificates = [] } = supplier.get(id)!;
+      const { capabilities = [], certificates = [], portalStatus } = supplier.get(id)!;
+      expect(portalStatus, id).toBe("joined");
       expect(capabilities.length, id).toBeGreaterThanOrEqual(2);
       expect(capabilities.length, id).toBeLessThanOrEqual(4);
       for (const key of capabilities) expect(capabilityLabels[key], key).toBeTruthy();
@@ -212,6 +300,10 @@ describe("demo account coverage", () => {
         for (const certificate of certificates) expect(certificate.expiresOn).toMatch(/^202[78]-/);
       }
       const inbox = availabilityRequests.filter(r => r.supplierId === id);
+      if (id === "s-inegol-ambalaj") {
+        expect(inbox).toEqual([]);
+        continue;
+      }
       expect([1, 2], id).toContain(inbox.length);
       const answeredOnly = id === "s-sakarya-karton" || id === "s-marmara-koli";
       expect(inbox.filter(r => r.status === "pending"), id).toHaveLength(answeredOnly ? 0 : 1);
@@ -236,11 +328,26 @@ describe("demo account coverage", () => {
     }
   });
 
-  it("gives each buyer three ordered materials with one running out within two days", () => {
+  it("shows all ten materials and dates every stock level except the deadline-based box order", () => {
+    const { rows } = getStock(demoBuyer);
+    expect(rows).toHaveLength(10);
+    for (const row of rows) {
+      if (row.materialId === "m-koli") {
+        expect(row.onHandQty).toBeNull();
+        continue;
+      }
+      expect(row.updatedAt).toBe(today);
+      expect(row.onHandQty).toBeGreaterThan(0);
+      if (["m-kaplama", "m-somun"].includes(row.materialId)) expect(row.dailyUseQty).toBe(0);
+      else expect(row.dailyUseQty).toBeGreaterThan(0);
+    }
+  });
+
+  it("gives each buyer distinct ordered materials with one running out within two days", () => {
     for (const { id } of companies) {
       const rows = json.stock.filter(s => s.companyId === id);
-      expect(rows, id).toHaveLength(3);
-      expect(new Set(rows.map(s => s.materialId)).size).toBe(3);
+      expect(rows, id).toHaveLength(id === data.currentCompanyId ? 9 : 3);
+      expect(new Set(rows.map(s => s.materialId)).size).toBe(rows.length);
       expect(rows.filter(s => (stockCoverDays(s) ?? Infinity) <= 2), id).toHaveLength(1);
       for (const row of rows) {
         expect(orders.some(o => o.companyId === id && o.materialId === row.materialId)).toBe(true);
@@ -305,19 +412,13 @@ describe("2,000 boxes by December 23", () => {
     });
   });
 
-  it("includes exactly the declined and pending requests with their future deadlines", () => {
+  it("starts the buyer with just Marmara's decline and no pending requests", () => {
     const availabilityRequests = data.availabilityRequests.filter(r => r.companyId === "c1");
-    expect(availabilityRequests).toHaveLength(2);
+    expect(availabilityRequests).toHaveLength(1);
     expect(availabilityRequests).toContainEqual(expect.objectContaining({
       companyId: "c1", supplierId: "s-marmara-koli", materialId: "m-koli", qty: 2000,
       neededBy: "2026-12-23", status: "declined", respondedAt: today,
     }));
-    const pending = availabilityRequests.find(r => r.status === "pending")!;
-    expect(pending).toMatchObject({
-      companyId: "c1", supplierId: "s-inegol-ambalaj", materialId: "m-koli",
-      qty: 1500, neededBy: "2026-12-24",
-    });
-    expect(pending.respondedAt).toBeUndefined();
   });
 
   it("exposes three distinct buyers for Sakarya, one for İzmir and three c1 trials for Eskişehir", () => {

@@ -3,11 +3,12 @@ import { addDays, compareDates, daysBetween, mondayOf } from "@/domain/dates";
 import { quoteFreight } from "@/domain/freight";
 import { estimateLeadTime } from "@/domain/leadtime";
 import { computeScores, computeSupplierScore } from "@/domain/scoring";
-import { mean } from "@/domain/stats";
+import { mean, percentile } from "@/domain/stats";
 import { materialUse, planDays, stockForecast } from "@/domain/production";
-import type { Dataset, IsoDate, PurchaseOrder } from "@/domain/types";
+import type { AvailabilityRequest, Dataset, IsoDate, LeadTimeEstimate, Material, PurchaseOrder, Supplier } from "@/domain/types";
+import { isPartial, type ReplyDetails } from "@/features/requests/replies";
 import { messages as risk } from "@/features/risk/messages";
-import { formatDays } from "@/lib/format";
+import { formatDate, formatDays, formatQty } from "@/lib/format";
 import type {
   BuyerRequestsResponse, DeliveriesResponse, DeliveryRow, DeliveryStatus, MaterialsResponse, OverviewResponse,
   OrderRisk, PortalResponse, ProductionResponse, SettingsResponse, StockResponse, SupplierDetailResponse, SuppliersResponse,
@@ -22,6 +23,26 @@ export function currentCompany(data: Dataset) {
 
 export function dispatchWeek(today: IsoDate) {
   return mondayOf(addDays(today, 1));
+}
+
+// Requests are loaded in creation order. A more recent answer for the same
+// need supersedes the earlier promise, even when it is a refusal.
+export function answersForNeed(data: Dataset, need: Pick<AvailabilityRequest, "materialId" | "qty" | "neededBy">) {
+  const replies = new Map<string, AvailabilityRequest & ReplyDetails>();
+  for (const row of data.availabilityRequests) {
+    if (row.companyId === data.currentCompanyId && row.materialId === need.materialId &&
+      row.qty === need.qty && row.neededBy === need.neededBy && row.status !== "pending") {
+      replies.set(row.supplierId, row);
+    }
+  }
+  return replies;
+}
+
+export function answerText(reply: AvailabilityRequest & ReplyDetails, unit: string) {
+  if (reply.status === "declined") return reply.reason ? `talebi reddetti (${reply.reason}).` : "talebi reddetti.";
+  const qty = formatQty(reply.confirmedQty!, unit);
+  const date = formatDate(reply.confirmedDispatchDate!);
+  return `${isPartial(reply) ? "yalnızca " : ""}${qty} onayladı. Sevk tarihi ${date}.`;
 }
 
 export function buyerTerms(data: Dataset, supplierId: string, materialId: string) {
@@ -94,46 +115,64 @@ export function getDeliveries(data: Dataset): DeliveriesResponse {
   return { today: data.today, rows: deliveryRows(data, buyerOrders(data)) };
 }
 
-// The assistant's waiting baseline exposes only non-negative delay. Stock also
-// needs the arrival date when a delivery will arrive before stock runs out.
-function forecastOrders(data: Dataset, orders: PurchaseOrder[]) {
+// The same buyer route and vehicle must price both a replacement and the wait.
+export function estimateShipment(
+  data: Dataset, supplier: Supplier, material: Material, qty: number,
+  orders: PurchaseOrder[], confirmedDispatchDate?: IsoDate,
+) {
   const buyer = currentCompany(data);
+  const offer = data.supplierMaterials.find(row => row.supplierId === supplier.id && row.materialId === material.id);
+  const freight = quoteFreight({
+    from: supplier.location, to: buyer.location, material, qty, vehicleType: offer?.vehicleType,
+  });
+  const leadTime = estimateLeadTime({
+    supplierId: supplier.id, materialId: material.id, buyerId: buyer.id, today: data.today,
+    orders, deliveries: data.deliveries, statedPrepDays: offer?.statedPrepDays ?? 0,
+    transitDays: freight.transitDays, confirmedDispatchDate,
+  });
+  return { leadTime, freight: { ...freight, transitDays: leadTime.transitDays } };
+}
+
+// An existing order can ship in the first available week. A specific
+// confirmation overrides that slot and includes the supplier's past slips.
+// Share the same date between stock, the risk centre and the saving card.
+export function waitingForecast(
+  data: Dataset, supplierId: string, materialId: string, qty: number, leadTime: LeadTimeEstimate,
+  promisedDeliveryDate?: IsoDate,
+) {
   const week = dispatchWeek(data.today);
+  const pair = (row: { supplierId: string; materialId: string }) =>
+    row.supplierId === supplierId && row.materialId === materialId;
+  const capacity = data.capacity.filter(c => pair(c) && c.weekStart >= week);
+  const first = capacity.filter(c => c.availableQty >= qty)
+    .sort((a, b) => compareDates(a.weekStart, b.weekStart))[0];
+  let expectedArrival = addDays(data.today, leadTime.totalDaysP50);
+  if (!leadTime.confirmedDispatchDate) {
+    if (first) expectedArrival = addDays(first.weekStart, leadTime.transitDays);
+    else if (promisedDeliveryDate && !data.supplierMaterials.some(pair)) expectedArrival = promisedDeliveryDate;
+  }
+  return { expectedArrival, shortage: capacity.some(c => c.weekStart === week && c.availableQty < qty) };
+}
+
+function forecastOrders(data: Dataset, orders: PurchaseOrder[]) {
   const materials = new Map(data.materials.map(m => [m.id, m]));
   const suppliers = new Map(data.suppliers.map(s => [s.id, s]));
   const history = Map.groupBy(orders, o => o.supplierId);
-  const deliveries = new Map(data.deliveries.map(d => [d.orderId, d]));
   return (order: PurchaseOrder) => {
     const { supplierId, materialId, qty, promisedDeliveryDate } = order;
     const neededBy = [addDays(promisedDeliveryDate, 1), addDays(data.today, 3)].sort()[1];
-    const pair = (item: { supplierId: string; materialId: string }) =>
-      item.supplierId === supplierId && item.materialId === materialId;
-    const capacity = data.capacity.filter(c => pair(c) && c.weekStart >= week);
-    const first = capacity.filter(c => c.availableQty >= qty)
-      .sort((a, b) => compareDates(a.weekStart, b.weekStart))[0];
-    const responses = data.availabilityRequests.filter(r => pair(r) && r.companyId === buyer.id &&
-      r.qty === qty && (r.neededBy === promisedDeliveryDate || r.neededBy === neededBy));
-    const confirmed = responses.findLast(r => r.neededBy === neededBy && r.status === "confirmed" &&
-      (r.confirmedQty ?? 0) >= qty);
-    const { transitDays } = quoteFreight({
-      from: suppliers.get(supplierId)!.location, to: buyer.location, material: materials.get(materialId)!, qty,
-    });
-    let expectedArrival: IsoDate;
-    if (first) {
-      expectedArrival = addDays(confirmed?.confirmedDispatchDate ?? first.weekStart, transitDays);
-    } else {
-      const supplierOrders = history.get(supplierId)!;
-      const offer = data.supplierMaterials.find(pair);
-      expectedArrival = offer ? addDays(data.today, estimateLeadTime({
-        supplierId, materialId, statedPrepDays: offer.statedPrepDays, transitDays,
-        orders: supplierOrders, deliveries: supplierOrders.flatMap(o => deliveries.get(o.id) ?? []),
-      }).totalDaysP50) : promisedDeliveryDate;
-    }
+    const replies = answersForNeed(data, { materialId, qty, neededBy });
+    const answer = replies.get(supplierId);
+    const original = answer ?? answersForNeed(data, { materialId, qty, neededBy: promisedDeliveryDate }).get(supplierId);
+    const confirmed = (answer?.confirmedQty ?? 0) >= qty ? answer : undefined;
+    const { leadTime } = estimateShipment(
+      data, suppliers.get(supplierId)!, materials.get(materialId)!, qty, history.get(supplierId)!, confirmed?.confirmedDispatchDate,
+    );
     return {
-      neededBy, expectedArrival,
-      shortage: capacity.some(c => c.weekStart === week && c.availableQty < qty),
-      declined: responses.some(r => r.status === "declined"),
-      partial: responses.some(r => r.status === "confirmed" && (r.confirmedQty ?? 0) < qty),
+      neededBy, ...waitingForecast(data, supplierId, materialId, qty, leadTime, promisedDeliveryDate),
+      declined: original?.status === "declined",
+      partial: original && isPartial(original),
+      replies,
     };
   };
 }
@@ -218,6 +257,9 @@ export function getOverview(data: Dataset, aiAvailable = false): OverviewRespons
   const stock = new Map(data.stock.map(s => [s.materialId, s]));
   const company = currentCompany(data);
   const risks: OrderRisk[] = [];
+  const placed = data.availabilityRequests.filter((r: AvailabilityRequest & ReplyDetails):
+    r is AvailabilityRequest & { orderId: string; confirmedQty: number; expectedArrival: IsoDate } =>
+    r.companyId === data.currentCompanyId && !!r.orderId && !!r.confirmedQty && !!r.expectedArrival);
   const uses = materialUse(data);
   const found: { alert: OverviewResponse["alerts"][number]; blocked: boolean }[] = [];
   let atRiskValueTry = 0;
@@ -228,7 +270,7 @@ export function getOverview(data: Dataset, aiAvailable = false): OverviewRespons
     if (row.deliveryDate) continue;
     openOrders++;
     const { orderId, supplierId, supplierName, materialId, materialName, unit, qty, promisedDeliveryDate, status } = row;
-    const { neededBy, expectedArrival, shortage, declined, partial } = forecast(orders[index]);
+    const { neededBy, expectedArrival, shortage, declined, partial, replies } = forecast(orders[index]);
     const prefill = { materialId, qty, neededBy, excludeSupplierId: supplierId };
     const details = { orderId, supplierId, supplierName, materialId, materialName, unit, qty, promisedDeliveryDate, status, prefill };
     const level = stock.get(materialId);
@@ -243,8 +285,25 @@ export function getOverview(data: Dataset, aiAvailable = false): OverviewRespons
       const reason = declined ? risk.declined : partial ? risk.partial : shortage ? risk.shortage :
         cover !== null && gap > 0 ? risk.gap(formatDays(cover), formatDays(gap)) :
         row.lateDays ? risk.late(formatDays(row.lateDays)) : risk.forecast(formatDays(gap));
+      // A later reply can supersede an offer, but cannot undo an order.
+      replies.delete(supplierId);
+      const replacements = placed.filter(r => r.materialId === materialId && r.qty === qty &&
+        r.neededBy === neededBy && r.supplierId !== supplierId);
+      const planOrders = replacements.map(r => {
+        replies.delete(r.supplierId);
+        return {
+          orderId: r.orderId, supplierName: findSupplier(data, r.supplierId).name,
+          qty: r.confirmedQty, expectedArrival: r.expectedArrival,
+        };
+      });
+      const purchases = planOrders.map(order =>
+        `B planı siparişi verildi: ${order.supplierName}, ${formatQty(order.qty, unit)}.`);
+      const alternatives = Array.from(replies.values(), reply =>
+        `${findSupplier(data, reply.supplierId).name} ${answerText(reply, unit)}`);
       risks.push({
-        ...details, reason, expectedArrival, stockCoverDays: cover, downtimeFrom: stop, source, expectedDelayDays,
+        ...(planOrders.length && { planOrders }),
+        ...details, reason: [...purchases, reason, ...alternatives].join(" "), expectedArrival,
+        stockCoverDays: cover, downtimeFrom: stop, source, expectedDelayDays,
         expectedDowntimeCostTry: expectedDelayDays * company.downtimeCostPerDayTry,
       });
     }
@@ -283,6 +342,11 @@ export function getOverview(data: Dataset, aiAvailable = false): OverviewRespons
     onTimeTrend: monthlyDeliveries(today, rows).map(({ month, deliveries, onTimeRate }) =>
       ({ month, deliveries, onTimeRate })),
   };
+}
+
+function withDisputeRecords(disputes: Dataset["disputes"], rows: DeliveryRow[]) {
+  const records = new Map(rows.map(row => [row.orderId, row]));
+  return disputes.map(dispute => ({ ...dispute, record: records.get(dispute.orderId) }));
 }
 
 function buyerDisputes(data: Dataset) {
@@ -343,7 +407,7 @@ export function getSupplierDetail(data: Dataset, supplierId: string): SupplierDe
       ? computeSupplierScore({ ...inputs, scope: "company", companyId: data.currentCompanyId }) : null,
     networkScore: computeSupplierScore({ ...inputs, scope: "network" }),
     materials, monthly: monthlyDeliveries(data.today, rows), recentDeliveries: rows.slice(0, 20),
-    disputes: buyerDisputes(data).filter(d => d.supplierId === supplierId),
+    disputes: withDisputeRecords(buyerDisputes(data).filter(d => d.supplierId === supplierId), rows),
   };
 }
 
@@ -367,17 +431,41 @@ export function getMaterials(data: Dataset): MaterialsResponse {
   return { today: data.today, materials: data.materials, summaries };
 }
 
+// The purchase promise uses the route's usual transit, without a preparation
+// buffer on top of the supplier's explicit dispatch commitment.
+export function orderArrival(data: Dataset, request: Required<Pick<AvailabilityRequest,
+  "supplierId" | "materialId" | "confirmedDispatchDate" | "confirmedQty">>) {
+  const { supplierId, materialId, confirmedDispatchDate, confirmedQty } = request;
+  const buyer = currentCompany(data);
+  const supplier = findSupplier(data, supplierId);
+  const material = data.materials.find(m => m.id === materialId)!;
+  const offer = data.supplierMaterials.find(o => o.materialId === materialId && o.supplierId === supplierId);
+  const route = { ...offer, from: supplier.location, to: buyer.location, material, qty: confirmedQty };
+  const orders = new Map(data.orders.filter(o => o.companyId === buyer.id && o.supplierId === supplierId)
+    .map(o => [o.id, o.orderDate]));
+  const transit = data.deliveries.flatMap(({ orderId, dispatchDate, deliveryDate }) => {
+    const ordered = orders.get(orderId);
+    return ordered && dispatchDate && deliveryDate && ordered <= dispatchDate &&
+      dispatchDate <= deliveryDate && deliveryDate <= data.today ? [daysBetween(dispatchDate, deliveryDate)] : [];
+  });
+  return addDays(confirmedDispatchDate, transit.length >= 3 ? percentile(transit, 50) : quoteFreight(route).transitDays);
+}
+
 export function getBuyerRequests(data: Dataset): BuyerRequestsResponse {
   const requests = data.availabilityRequests
     .filter(r => r.companyId === data.currentCompanyId)
     .map((request, index) => ({ request, index }))
     // Newest first; among the same day, the one created later first.
     .sort((a, b) => compareDates(b.request.createdAt, a.request.createdAt) || b.index - a.index)
-    .map(({ request }) => {
-      const supplier = findSupplier(data, request.supplierId);
-      const material = data.materials.find(m => m.id === request.materialId)!;
+    .map(({ request }: { request: AvailabilityRequest & ReplyDetails }) => {
+      const { supplierId, materialId, confirmedQty, confirmedDispatchDate } = request;
+      const supplier = findSupplier(data, supplierId);
+      const material = data.materials.find(m => m.id === materialId)!;
       return {
         ...request, supplierName: supplier.name, city: supplier.location.city,
+        ...(request.unitPriceTry && confirmedQty && confirmedDispatchDate && !request.orderId && {
+          expectedArrival: orderArrival(data, { supplierId, materialId, confirmedQty, confirmedDispatchDate }),
+        }),
         materialName: material.name, unit: material.unit,
       };
     });
@@ -396,7 +484,8 @@ export function getPortal(data: Dataset, supplierId = "s-inegol-ambalaj"): Porta
       };
     });
   const orders = data.orders.filter(o => o.supplierId === supplierId);
-  const scoreBasis = deliveryRows(data, orders).filter(row => row.deliveryDate)
+  const rows = deliveryRows(data, orders);
+  const scoreBasis = rows.filter(row => row.deliveryDate)
     .sort((a, b) => compareDates(b.deliveryDate!, a.deliveryDate!)).slice(0, 50);
   const firstWeek = dispatchWeek(data.today);
   const weeks = Array.from({ length: CAPACITY_WEEKS }, (_, i) => addDays(firstWeek, 7 * i));
@@ -420,7 +509,7 @@ export function getPortal(data: Dataset, supplierId = "s-inegol-ambalaj"): Porta
     today: data.today, supplier, requests, scoreBasis, capacity,
     options: data.suppliers.map(({ id, name }) => ({ id, name })),
     networkScore: computeSupplierScore({ supplierId, orders, deliveries: scoredDeliveries(data), scope: "network" }),
-    disputes: data.disputes.filter(d => d.supplierId === supplierId),
+    disputes: withDisputeRecords(data.disputes.filter(d => d.supplierId === supplierId), rows),
   };
 }
 

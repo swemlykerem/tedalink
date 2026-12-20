@@ -1,5 +1,41 @@
 import type { BadgeVariant } from "@/components/ui";
 import type { DeliveryStatus } from "@/lib/api-types";
+import type { Stage } from "./stages";
+
+export const stageLabels = {
+  received: "Sipariş alındı",
+  production: "Üretimde",
+  inspection: "Kalite kontrolde",
+  packed: "Paketlendi",
+  dispatched: "Yolda",
+  delivered: "Teslim edildi",
+} satisfies Record<Stage, string>;
+
+export const stageCopy = {
+  title: "Siparişler",
+  stage: "Aşama",
+  sample: "Numune siparişi",
+  history: "Aşama geçmişi",
+  correction: "Düzeltme",
+  correct: "Önceki aşamaya dön",
+  backTo: (label: string) => `Düzelt · ${label}`,
+  next: (label: string) => `İlerle · ${label}`,
+  receipt: "Teslim alındı",
+  receivedQty: "Teslim alınan miktar",
+  rejectedQty: "Reddedilen miktar (isteğe bağlı)",
+  invalidRejects: "Ret miktarı teslim alınan miktarı aşamaz.",
+  confirm: "Teslim aldığını onayla",
+  wait: "Alıcı teslim aldığında sipariş kapanır.",
+  reason: "Düzeltme nedeni",
+  note: "Not (isteğe bağlı)",
+  cancel: "Vazgeç",
+  saved: "Aşama güncellendi.",
+  delivered: "Teslim aldığını onayladın.",
+  failed: "Aşama kaydedilemedi. Tekrar dene.",
+  close: "Kapat",
+  details: "Sipariş detayı",
+  loading: "Aşamalar yükleniyor",
+};
 
 export const statuses = {
   delivered: { label: "Teslim edildi", variant: "good" },
@@ -36,6 +72,7 @@ export const messages = {
   status: "Durum",
   delay: "Gecikme (gün)",
   issues: "Miktar/kalite",
+  noIssues: "Sorun yok",
   quantityIssue: "Miktar uyuşmuyor",
   rejected: "Reddedilen miktar",
   empty: "Henüz teslimat yok.",

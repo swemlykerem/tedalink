@@ -38,6 +38,12 @@ export const hiddenReasons = {
 
 export const filters = { all: "Tümü", own: "Kendi", network: "Ağdan" };
 
+export const companyTypes = {
+  manufacturer: "Üretici",
+  distributor: "Distribütör",
+  subcontractor: "Fason işleyici",
+} satisfies Record<NonNullable<SupplierListItem["companyType"]>, string>;
+
 export const capabilityLabels: Record<string, string> = {
   "oluklu-kesim": "Oluklu kesim",
   baski: "Baskı",
@@ -75,15 +81,13 @@ export const messages = {
   joined: "Portalda",
   notJoined: "Portala katılmadı: bilgiler beyana dayalı",
   founded: (year: number) => `Kuruluş ${year}`,
-  manufacturer: "Üretici",
-  distributor: "Distribütör",
   home: "Ana sayfa",
   title: "Tedarikçiler",
   scoreHelp: "Puan nasıl hesaplanır?",
   showAll: "Tüm tedarikçileri gör",
   suggestion: "Diğer tedarikçileri görmek için filtreyi kaldır.",
   start: "Malzemelerden tedarikçi arayabilirsin.",
-  viewMaterials: "Malzemelerini gör",
+  viewMaterial: "Malzemeyi gör",
   action: "İşlem",
   note: "Puan yalnızca ölçülebilir teslimat kayıtlarından hesaplanır.",
   name: "Tedarikçi",
@@ -117,12 +121,16 @@ export const messages = {
   noMaterials: "Malzeme yok.",
   recent: "Son teslimatlar",
   disputes: "İtirazlar",
-  noDisputes: "İtiraz yok.",
+  noDisputes: "Bu tedarikçiden henüz itiraz gelmedi. Geldiğinde burada inceleyebilirsin.",
   accept: "Kabul et",
   reject: "Reddet",
   acceptHint: "Kabul edersen bu kayıt puandan çıkar.",
-  acceptedNote: "Kabul edildi: kayıt puandan çıkarıldı.",
-  rejectedNote: "Reddedildi: kayıt puanda kalıyor.",
+  acceptedNote: "Kayıt puandan çıkarıldı.",
+  rejectedNote: "Kayıt puanda kalıyor.",
+  reason: "Ret gerekçesi (isteğe bağlı)",
+  reply: "Ret gerekçesi",
+  quantityIssue: "Miktarlar uyuşmuyor",
+  viewScores: "Puanları gör",
   decideError: "Karar kaydedilemedi. Tekrar dene.",
   promisedOn: "söz",
   deliveredOn: "teslim",

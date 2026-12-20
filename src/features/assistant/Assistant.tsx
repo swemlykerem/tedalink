@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Package, Sparkles, X } from "lucide-react";
 import { Badge, Button, Card, Chip, EmptyState, InfoNote, Input, Select, Spinner, Textarea } from "@/components/ui";
 import { messages as store } from "@/features/store/messages";
-import type { MaterialsResponse, RecommendRequestBody, RecommendResponse } from "@/lib/api-types";
+import type { MaterialsResponse, RecommendRequestBody, RecommendResponse, SuppliersResponse } from "@/lib/api-types";
 import { apiJson, ApiRequestError, useApi } from "@/lib/client";
 import { messages as m } from "./messages";
 import { Results } from "./Results";
@@ -58,6 +58,8 @@ export function Assistant({ prefill }: { prefill: RecommendRequestBody | null })
   }, [pending]);
 
   const recommendation = result?.recommendation;
+  // Recommendations omit company types. Load them once for all cards without blocking the result.
+  const suppliers = useApi<SuppliersResponse>(recommendation?.candidates.length ? "/api/suppliers" : null);
   const request = recommendation?.request;
   const changed = request && (request.materialId !== materialId || request.qty !== Number(qty)
     || request.neededBy !== neededBy || request.excludeSupplierId !== excluded
@@ -67,7 +69,7 @@ export function Assistant({ prefill }: { prefill: RecommendRequestBody | null })
   const fallback = result?.material?.id === materialId ? result.material : null;
   const loading = pending !== null;
   const baseline = recommendation?.baseline;
-  const excludedName = baseline?.supplierId === excluded ? baseline?.supplierName : excluded;
+  const excludedName = baseline?.supplierId === excluded ? baseline?.supplierName : m.currentSupplier;
 
   if (materials.data && !options.length && !materials.loading && !materials.error) {
     return <EmptyState icon={<Package size={40} />} title={store.noMaterials} text={store.noMaterialsText}
@@ -128,7 +130,7 @@ export function Assistant({ prefill }: { prefill: RecommendRequestBody | null })
                 <Select required value={materialId} disabled={loading || materials.loading}
                   onChange={(event) => setMaterialId(event.target.value)}>
                   <option value="">{m.choose}</option>
-                  {materialId && !selected && <option value={materialId}>{fallback?.name ?? materialId}</option>}
+                  {materialId && !selected && <option value={materialId}>{fallback?.name ?? m.choose}</option>}
                   {options.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </Select>
               </label>
@@ -176,7 +178,7 @@ export function Assistant({ prefill }: { prefill: RecommendRequestBody | null })
         <Retry message={failure.message} onRetry={() => setPending(failure.body)} />
       ) : result && !result.missing.length && materials.data && result.material && (
         changed ? <InfoNote>{m.changed}</InfoNote> : <Results recommendation={recommendation ?? null}
-          material={result.material} today={materials.data.today} />
+          suppliers={suppliers.data?.items} material={result.material} today={materials.data.today} />
       )}
     </div>
   );

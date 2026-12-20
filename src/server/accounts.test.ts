@@ -94,21 +94,41 @@ describe("accounts", () => {
     expect((await portal(api("/api/portal?supplierId=s-inegol-ambalaj", supplier))).status).toBe(403);
     expect((await chat(api("/", supplier, { role: "buyer", turns: [{ role: "user", text: "Siparişler" }] }))).status).toBe(403);
     expect((await improve(api("/", supplier, { supplierId: "s-inegol-ambalaj", orderId: "po-1", text: "Ret" }))).status).toBe(403);
-    const other = await respond(api("/", supplier, { status: "declined", supplierId: "s-inegol-ambalaj" }),
-      { params: Promise.resolve({ id: "ar-2" }) });
+    const other = await respond(api("/", supplier, { status: "declined", supplierId: "s-izmir-paket" }),
+      { params: Promise.resolve({ id: "ar-10" }) });
     expect(other.status).toBe(404);
-    const row = await (await database()).query.availabilityRequests.findFirst({ where: eq(t.availabilityRequests.id, "ar-2") });
+    const row = await (await database()).query.availabilityRequests.findFirst({ where: eq(t.availabilityRequests.id, "ar-10") });
     expect(row?.status).toBe("pending");
   });
 
   it("lists public demo accounts and returns a signed session on the demo date", async () => {
     const list = (await (await accounts()).json()).accounts;
-    expect(list).toHaveLength(19);
-    expect(list[0]).toEqual({ account: "buyer", label: "Nilüfer Metal Parça A.Ş.", kind: "buyer" });
-    const response = await demo(api("/", "", { account: "buyer" }));
+    expect(list).toEqual([
+      { account: "buyer", label: "Nilüfer Metal Parça A.Ş.", kind: "buyer" },
+      { account: "s-inegol-ambalaj", label: "İnegöl Ambalaj", kind: "supplier" },
+    ]);
+    for (const account of ["s-gebze-oluklu", "c2", "c1"]) {
+      const denied = await demo(api("/", "", { account }));
+      expect(denied.status).toBe(404);
+      expect(cookies(denied)).toBe("");
+    }
+    // One browser switches twice. Other tests have their own sign-in limits.
+    const client = "192.0.2." + nextClient++;
+    async function select(account: string, cookie = "") {
+      const request = api("/api/demo/session", cookie, { account });
+      request.headers.set("x-forwarded-for", client);
+      const response = await demo(request);
+      expect(response.status).toBe(200);
+      return response;
+    }
+    const response = await select("buyer");
     const me = await current(cookies(response));
     expect(me).toEqual(await response.json());
     expect(me).toMatchObject({ today: "2026-12-20", organization: { companyId: "c1", isDemo: true } });
+    const switched = await select("s-inegol-ambalaj", cookies(response));
+    expect((await current(cookies(switched))).organization).toMatchObject({ supplierId: "s-inegol-ambalaj" });
+    const back = await select("buyer", cookies(switched));
+    expect((await current(cookies(back))).organization).toEqual(me.organization);
     vi.stubEnv("DEMO_ENABLED", "false");
     try {
       expect((await accounts()).status).toBe(404);

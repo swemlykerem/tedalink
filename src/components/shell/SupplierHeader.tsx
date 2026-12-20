@@ -3,6 +3,7 @@
 import { Award, Inbox, MessageSquareWarning } from "lucide-react";
 import { useSupplierArea } from "@/features/supplier-area/SupplierContext";
 import { AccountMenu } from "./AccountMenu";
+import { NotificationBell } from "./NotificationBell";
 import { HeaderFrame, IconLink, NavBar } from "./parts";
 
 const pages = [
@@ -22,6 +23,7 @@ export function SupplierHeader() {
       role="supplier"
       right={
         <>
+          <NotificationBell />
           <IconLink href={link("/tedarikci/talepler")} icon={<Inbox size={20} strokeWidth={1.6} />}
             label="Talepler" count={pending} />
           <IconLink href={link("/tedarikci/puan")} icon={<Award size={20} strokeWidth={1.6} />} label="Puanım" />

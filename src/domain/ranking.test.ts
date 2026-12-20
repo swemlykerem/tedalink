@@ -90,6 +90,15 @@ function rank(inputs: CandidateInput[], downtimeCostPerDayTry = 1000) {
 }
 
 describe("candidate delivery and cost", () => {
+  it("weights deadline and downtime together while shrinking by real orders, not combinations", () => {
+    const [candidate] = rank([input("A", {
+      leadTime: { ...leadTime, samples: 5, totalDaysSamples: [2, 5], sampleWeights: [9, 3] },
+    })]);
+    expect(candidate.onTimeProbability).toBeCloseTo((5 * 0.75 + 1) / 7);
+    expect(candidate.expectedDelayDays).toBe(0.5);
+    expect(candidate.expectedDowntimeCostTry).toBe(500);
+  });
+
   it("charges downtime before the deadline even for on-time historical deliveries", () => {
     const args = { inputs: [input("A")], request, material, buyer, today };
     const stock = { materialId: material.id, onHandQty: 3, dailyUseQty: 2, updatedAt: today };

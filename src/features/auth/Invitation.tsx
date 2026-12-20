@@ -43,13 +43,13 @@ export async function answerInvite(invitationId: string, choice: "accept" | "dec
   return { state: choice === "accept" ? "accepted" : "declined" };
 }
 
-export function Invitation() {
+export function Invitation({ canRegister }: { canRegister: boolean }) {
   const { id } = useParams<{ id: string }>();
   const [attempt, setAttempt] = useState(0);
-  return <InvitationRequest key={id + ":" + attempt} id={id} retry={() => setAttempt(attempt + 1)} />;
+  return <InvitationRequest key={id + ":" + attempt} id={id} canRegister={canRegister} retry={() => setAttempt(attempt + 1)} />;
 }
 
-function InvitationRequest({ id, retry }: { id: string; retry: () => void }) {
+function InvitationRequest({ id, retry, canRegister }: { id: string; retry: () => void; canRegister: boolean }) {
   const [invite, setInvite] = useState<Invite>({ state: "loading" });
   const [decision, setDecision] = useState<"accept" | "decline">("accept");
   const { busy, run, error } = useTask();
@@ -73,7 +73,7 @@ function InvitationRequest({ id, retry }: { id: string; retry: () => void }) {
   }
 
   if (invite.state === "loading") return <Panel title={copy.invitation}><Spinner /></Panel>;
-  if (invite.state === "guest") return <GuestInvite path={path} />;
+  if (invite.state === "guest") return <GuestInvite path={path} canRegister={canRegister} />;
   if (invite.state === "error") {
     const verify = invite.recovery === "verify";
     return (
@@ -110,13 +110,13 @@ function InvitationRequest({ id, retry }: { id: string; retry: () => void }) {
   );
 }
 
-export function GuestInvite({ path }: { path: string }) {
+export function GuestInvite({ path, canRegister }: { path: string; canRegister: boolean }) {
   return (
-    <Panel title={copy.invitation} subtitle={copy.invitationBody}>
+    <Panel title={copy.invitation} subtitle={canRegister ? copy.invitationBody : copy.invitationLogin}>
       <ActionLink href={withReturn("/giris", path)}>{copy.login}</ActionLink>
-      <div className="text-center">
+      {canRegister && <div className="text-center">
         <Link className={linkStyle} href={withReturn("/kayit", path)}>{copy.register}</Link>
-      </div>
+      </div>}
     </Panel>
   );
 }

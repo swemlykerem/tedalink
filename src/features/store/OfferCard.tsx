@@ -1,25 +1,33 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import Link from "next/link";
 import { Check, ChevronDown } from "lucide-react";
 import { Badge, Button, buttonClass, ScoreBadge } from "@/components/ui";
 import type { Candidate, CandidateFlag, IsoDate, Material, ProfileWarning, RecommendationRequest } from "@/domain/types";
+import { isExampleAccount } from "@/features/auth/exampleAccounts";
 import { cart, itemKey, useCart } from "@/features/cart/store";
 import { RetryNote } from "@/features/overview/ApiContent";
+import { useMember } from "@/features/session/SessionProvider";
+import { companyTypes } from "@/features/suppliers/messages";
+import { requirementWarnings } from "@/domain/trust";
+import { TrustBadge } from "@/features/trust/TrustBadge";
+import type { SupplierListItem } from "@/lib/api-types";
 import { formatDate, formatDayRange, formatQty, formatTry } from "@/lib/format";
 import { arrivalDate, extraFacts } from "./helpers";
 import { availabilityLabels, flagHints, flagLabels, messages as m, sortLabels, unitPrice } from "./messages";
 import { sendRequest, supplierInbox } from "./requests";
-import { apiJson } from "@/lib/client";
 
 type OfferProps = {
   candidate: Candidate;
+  companyType?: SupplierListItem["companyType"];
+  certificates?: SupplierListItem["certificates"];
   request: RecommendationRequest;
   material: Material;
   today: IsoDate;
   recommended?: boolean;
   rank?: number;
+  freightDetails?: ReactNode;
 };
 
 const capacityColors = {
@@ -30,13 +38,15 @@ export function RelationBadge({ relation }: Pick<Candidate, "relation">) {
   return relation === "own" ? <Badge variant="info">{m.own}</Badge> : <Badge>{m.fromNetwork}</Badge>;
 }
 
-export function SupplierDemoLink({ isDemo, href }: { isDemo: boolean; href: string }) {
-  return isDemo ? <Link href={href} className="text-xs font-medium underline underline-offset-4">{m.seeAsSupplier}</Link> : null;
+export function SupplierDemoLink({ supplierId, supplierName }: Pick<Candidate, "supplierId" | "supplierName">) {
+  const { me } = useMember();
+  if (!me.organization.isDemo || !isExampleAccount(supplierId)) return null;
+  return <Link href={supplierInbox(supplierId)} className="text-xs font-medium underline underline-offset-4">
+    {m.seeAsSupplier(supplierName)}
+  </Link>;
 }
 
 function OfferActions({ candidate, request, material }: Pick<OfferProps, "candidate" | "request" | "material">) {
-  const [isDemo, setIsDemo] = useState(false);
-  useEffect(() => { void apiJson<{ organization: { isDemo: boolean } }>("/api/me").then(me => setIsDemo(me.organization.isDemo)).catch(() => {}); }, []);
   const { supplierId, supplierName, city, relation, expectedTotalCostTry, onTimeProbability } = candidate;
   const { materialId, qty, neededBy } = request;
   const line = { supplierId, materialId, qty, neededBy };
@@ -67,7 +77,7 @@ function OfferActions({ candidate, request, material }: Pick<OfferProps, "candid
       {sent ? (
         <div className="grid justify-items-center gap-2 py-1">
           <Badge role="status" variant="good"><Check aria-hidden size={14} className="icon-pop" />{m.sent}</Badge>
-          <SupplierDemoLink isDemo={isDemo} href={supplierInbox(supplierId)} />
+          <SupplierDemoLink supplierId={supplierId} supplierName={supplierName} />
         </div>
       ) : error ? (
         <RetryNote error={error} retry={ask} />
@@ -79,10 +89,13 @@ function OfferActions({ candidate, request, material }: Pick<OfferProps, "candid
 }
 
 /** The first warning, with a "+N" that opens every warning and what it means. */
-export function Warnings({ flags, profile = [] }: { flags: CandidateFlag[]; profile?: ProfileWarning[] }) {
+export function Warnings({ flags, profile = [], requirements = [] }: {
+  flags: CandidateFlag[]; profile?: ProfileWarning[]; requirements?: string[];
+}) {
   const [open, setOpen] = useState(false);
   const items = [
-    ...profile.map((warning) => ({ key: warning.kind, label: m.profileWarning(warning.message), hint: null })),
+    ...requirements.map(label => ({ key: label, label, hint: null })),
+    ...profile.map((warning, i) => ({ key: warning.kind + i, label: m.profileWarning(warning.message), hint: null })),
     ...flags.map((flag) => ({ key: flag, label: flagLabels[flag], hint: flagHints[flag] })),
   ];
   if (items.length === 0) return null;
@@ -113,7 +126,7 @@ export function Warnings({ flags, profile = [] }: { flags: CandidateFlag[]; prof
   );
 }
 
-export function OfferCard({ candidate, request, material, today, recommended, rank }: OfferProps) {
+export function OfferCard({ candidate, companyType, certificates, request, material, today, recommended, rank, freightDetails }: OfferProps) {
   const { supplierName, supplierId, city, score, availability, freight, leadTime, flags,
     unitPriceTry, expectedTotalCostTry, expectedDowntimeCostTry } = candidate;
   const initials = supplierName.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toLocaleUpperCase("tr-TR");
@@ -138,12 +151,15 @@ export function OfferCard({ candidate, request, material, today, recommended, ra
               {supplierName}
             </Link>
           </h3>
-          <p className="mt-1 text-xs text-muted">{city} · {m.distance(freight.distanceKm)}</p>
+          <p className="mt-1 text-xs text-muted">
+            {city} · {m.distance(freight.distanceKm)}{companyType && ` · ${companyTypes[companyType]}`}
+          </p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
-          <RelationBadge relation={candidate.relation} />
-          {candidate.approval === "approved" && <Badge variant="good">{m.approved}</Badge>}
+        <RelationBadge relation={candidate.relation} />
+        {candidate.approval === "approved" && <Badge variant="good">{m.approved}</Badge>}
+        {certificates && <TrustBadge certificates={certificates} today={today} />}
         <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
           {score.scope === "network" ? m.networkScore : m.score}
           <ScoreBadge score={score.score} />
@@ -156,6 +172,10 @@ export function OfferCard({ candidate, request, material, today, recommended, ra
         <div className="min-w-0"><p className="text-[11px] text-muted">{m.total}</p><p className="mt-1 text-sm font-medium">{expectedTotalCostTry === null ? m.quoteRequired : formatTry(expectedTotalCostTry)}</p></div>
         <div className="min-w-0"><p className="text-[11px] text-muted">{m.downtimeTile}</p><p className={`mt-1 text-sm font-medium ${expectedDowntimeCostTry === 0 ? "text-emerald-700" : expectedDowntimeCostTry > 0 ? "text-amber-800" : ""}`}>{expectedDowntimeCostTry === 0 ? m.zeroDowntime : expectedDowntimeCostTry > 0 ? formatTry(expectedDowntimeCostTry) : "—"}</p></div>
       </div>
+      <div className="grid gap-1 text-xs/5">
+        <p className="tabular-nums">{m.freight(freight)}</p>
+        {freightDetails}
+      </div>
       {!!candidate.matchedCapabilities?.length && (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs text-muted">{m.matchedCapabilities}</span>
@@ -166,13 +186,13 @@ export function OfferCard({ candidate, request, material, today, recommended, ra
       )}
       {/* A card without warnings keeps the same row height, so the rows line up across cards. */}
       <div className="min-h-6">
-        <Warnings flags={orderedFlags} profile={candidate.profileWarnings ?? []} />
+        <Warnings flags={orderedFlags} profile={candidate.profileWarnings}
+          requirements={certificates && requirementWarnings(certificates, material, request.neededBy, today, candidate.profileWarnings ?? [])} />
       </div>
       <details className="text-xs/5 text-muted">
           <summary className="cursor-pointer font-medium text-ink">{m.details}</summary>
           <ul className="mt-2 list-disc pl-4">
             {unitPriceTry !== null && <li>{unitPrice(unitPriceTry, material.unit)}</li>}
-            <li>{m.freight(freight)}</li>
             <li>{formatDayRange(leadTime.totalDaysP50, leadTime.totalDaysP80)}</li>
             <li className="flex flex-wrap items-center gap-1.5">
               {m.capacity}

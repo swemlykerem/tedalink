@@ -6,13 +6,14 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import type { Dataset } from "@/domain/types";
+import { assistantName } from "@/features/assistant/messages";
 import type { ChatRole, ChatTurn } from "@/lib/api-types";
 import { buildAliases, type Aliases } from "./alias";
 import {
   lookupBuyerRequests, lookupDeliveries, lookupMaterials, lookupMyPortal, lookupOverview, lookupPlanB,
   lookupSupplier, lookupSuppliers,
 } from "./chat-tools";
-import { anthropicAvailable } from "./claude";
+import { anthropicAvailable, TURKISH_STYLE } from "./claude";
 import { logAiFailure } from "./log";
 import { maskPersonalData } from "./mask";
 import { ANTHROPIC_MODEL, recordUsage } from "./usage";
@@ -34,6 +35,8 @@ manufacturers. Answer in Turkish:
 plain, short (at most 5 sentences or a short list), no tables, no headings.
 
 Rules:
+- ${TURKISH_STYLE}
+- Identify orders by supplier and material. Never print internal ids such as po-41 outside links.
 - Use only what the tools return and the facts below. Never invent numbers, dates, prices,
   suppliers or orders. If the data does not answer the question, say so in one sentence.
 - You cannot send, confirm, order, dispute or change anything. When the user wants an action,
@@ -41,7 +44,8 @@ Rules:
 - Companies appear as codes (TDR-01 for suppliers, FRM-01 for buyers). Always refer to them by
   their code exactly as given; the app shows the real name to the user.
 - Links: write [label](/path) with a path from the tools or the page list below. Nothing else.
-- Money as "1.234.567 TL", dates as "23 Ara 2026", percentages as "%85".
+- For numeric tool fields, pair qty with the material's unit, group thousands with dots and
+  show Try amounts in TL. Dates as "23 Ara 2026", percentages as "%85".
 - Stay on supply topics: orders, deliveries, suppliers, scores, Plan B, how the portal works.
   Politely decline anything else.
 
@@ -53,14 +57,20 @@ How the portal works:
 - Plan B ranks alternative suppliers by expected total cost = material + freight + expected
   line downtime (expected delay days x the company's daily downtime cost). Suppliers needing
   customer approval (PPAP) and those with too little capacity rank lower.
+  Explain Plan B in at most three sentences. Start with the recommended supplier, give the main
+  reason and the cost of waiting if known. Do not repeat every number.
   Follow the plan_b summary. When it advises waiting, recommend asking the current supplier for
-  an early or partial shipment and do not recommend switching.
+  an early or partial shipment and do not recommend switching. If the summary says delivery
+  is uncertain, say so and ask the user to verify quantity and date. Never promise delivery.
 - An availability request asks a supplier how much it can dispatch and when; it is not an order.`;
 
 const BUYER = `${COMMON}
 
 The user is a purchasing person at the manufacturer FRM company shown in the overview.
-Pages: [Ana sayfa](/uretici), [Malzemeler](/malzemeler), [B Planı Asistanı](/assistant),
+For orders needing attention ("dikkat isteyen siparişler"), use overview.attentionCount
+and list ordersNeedingAttention in order, including rows with zero downtime. Do not count
+late orders instead or use the separate order-value KPI as the cost of downtime.
+Pages: [Ana sayfa](/uretici), [Malzemeler](/malzemeler), [${assistantName}](/assistant),
 [Taleplerim](/talepler), [Siparişler ve teslimatlar](/deliveries), [Geciken siparişler](/deliveries?durum=gecikti),
 [Tedarikçiler](/suppliers), [Talep sepeti](/sepet), [Ayarlar](/settings) (daily downtime cost),
 [Yardım](/yardim).

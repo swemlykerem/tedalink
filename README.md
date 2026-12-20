@@ -13,12 +13,21 @@ olur ve kaç liralık hat duruşu önlenir.
 
 - **Risk merkezi:** açık siparişleri stok ve üretim planıyla karşılaştırır, hattın ne zaman
   duracağını ve beklemenin TL cinsinden bedelini gösterir.
-- **B Planı Asistanı:** "23 Aralık'a kadar 2.000 oluklu koli lazım" gibi bir cümleyi okur,
+- **Tedarik Asistanı:** "23 Aralık'a kadar 2.000 oluklu koli lazım" gibi bir cümleyi okur,
   adayları beklenen toplam maliyete göre sıralar (malzeme + nakliye + beklenen duruş).
+  Varış tarihi geçmiş teslimatlardan, nakliye güncel yakıt, köprü/otoyol, şoför ve araç
+  giderlerinden hesaplanır; her kartta "Nasıl hesaplandı?" dökümü vardır.
 - **Tedarikçi puanları:** yalnızca ölçülen teslimattan; az veriyle yüksek puan çıkmasın diye
-  önsel değere doğru çekilir, teslimat sayısı her zaman gösterilir.
-- **Talep, teklif, sipariş ve itiraz akışları**, tedarikçi tarafı ekranları ve ERP'den
-  (CSV/XLSX) geçmiş teslimat içe aktarma.
+  önsel değere doğru çekilir, teslimat sayısı her zaman gösterilir. Tedarikçi yanlış bir
+  kayda itiraz edebilir; alıcı kabul ederse puan düzelir.
+- **Talepten teslime:** tedarikçi talebi fiyatıyla onaylar, alıcı tek tıkla sipariş verir;
+  tedarikçi aşamaları (üretimde, kalite kontrol, paketlendi, yolda) günceller, alıcı teslim
+  alır. Her adım bildirim olarak düşer.
+- **Kazanım ekranı:** onaylanan B planlarıyla önlenen tahmini duruş, yanıt süresi ve
+  zamanında teslim oranı.
+- **Sertifikalar ve güven:** tedarikçi ISO 9001, IATF 16949, FSC gibi sertifikalarını ve
+  firma profilini ekler; alıcı geçerlilik ve doğrulama durumunu görür.
+- ERP'den (CSV/XLSX) geçmiş teslimat içe aktarma.
 
 ## Yapay zekânın rolü
 

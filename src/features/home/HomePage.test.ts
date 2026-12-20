@@ -28,13 +28,24 @@ const order: OverviewResponse["risks"][number] = {
 function renderHome(data: OverviewResponse | null, error: string | null = null) {
   vi.mocked(useApi).mockImplementation((path) => path === "/api/overview"
     ? { data, error, loading: !data && !error, reload: vi.fn() }
+    : path === "/api/impact"
+    ? { data: { avoidedTry: 1234567 }, error: null, loading: false, reload: vi.fn() }
     : { data: { materials: [] }, error: null, loading: false, reload: vi.fn() });
   return renderToStaticMarkup(createElement(HomePage));
 }
 
+it("links both the impact shortcut and the quarter estimate to the buyer report", () => {
+  const html = renderHome(overview);
+  expect(html.match(/href="\/kazanim"/g)).toHaveLength(2);
+  expect(html).toContain("Kazanımın");
+  expect(html).toContain("1.234.567 TL");
+});
+
 it("renders the greeting, shortcuts and actionable empty states without fabricating a rate", () => {
   const html = renderHome(overview);
   expect(html).toContain("İyi çalışmalar, Kuzey");
+  expect(html.match(/Tedarik Asistanı/g)).toHaveLength(2);
+  expect(html).toContain("B planı bul");
   expect(html).toContain("20 Aralık 2026 Pazar");
   expect(html).toContain('href="/deliveries?durum=gecikti"');
   expect(html).toContain('href="/sepet"');
@@ -55,6 +66,8 @@ it("uses the same replacement deadline and excluded supplier for both plan links
     risks: [order],
   });
   expect(html).toContain("Bugün 1 sipariş seni bekliyor");
+  expect(html).toContain(">B planını gör</a>");
+  expect(html).not.toContain("Siparişi izle");
   expect(html).toContain("Toplam duruş riski 4.000 TL");
   expect(html).toContain("Hat durur: 21 Ara 2026");
   expect(html).toContain("Kıyı · Vida · 2.000 adet · 23 Ara 2026");
@@ -62,6 +75,16 @@ it("uses the same replacement deadline and excluded supplier for both plan links
   expect(html).toContain('href="/suppliers/s1"');
   expect(html).toContain('aria-label="Önceki slayt"');
   expect(html).toContain('aria-label="Sonraki slayt"');
+});
+
+it("replaces the hero recommendation with the placed order and its delivery date", () => {
+  const placed = { orderId: "SP-1", supplierName: "İnegöl Ambalaj", qty: 2000, expectedArrival: "2026-12-22" };
+  const risks: OverviewResponse["risks"] = [{ ...order, materialName: "Oluklu koli", unit: "koli", planOrders: [placed] }];
+  const hero = renderHome({ ...overview, risks }).split('id="uyarilar"')[0];
+  expect(hero).toContain("B planı siparişi verildi · İnegöl Ambalaj · 2.000 koli · teslim 22 Ara");
+  expect(hero).toMatch(/href="\/deliveries"[^>]*>Siparişi izle<\/a>/);
+  expect(hero).not.toContain(">B planını gör</a>");
+  expect(hero).not.toContain("excludeSupplierId=s1");
 });
 
 it("totals downtime across the same rows and links to settings instead of pricing at zero cost", () => {

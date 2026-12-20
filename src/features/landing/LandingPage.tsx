@@ -4,19 +4,21 @@ import { FactoryArt, WarehouseArt } from "@/components/art";
 import { LogoMark } from "@/components/shell/Logo";
 import { SiteFooter, Wordmark } from "@/components/shell/parts";
 import { buttonClass } from "@/components/ui";
+import { signupEnabled } from "@/features/auth/availability";
 import { Entrance } from "./Entrance";
 import { Highlights } from "./Highlights";
 import { audiences, copy, sections, steps, trust } from "./messages";
 import { TileWall } from "./TileWall";
 
 function Actions({ compact = false }: { compact?: boolean }) {
+  const open = signupEnabled();
   return (
     <div className={`flex shrink-0 items-center justify-center whitespace-nowrap ${compact ? "gap-3 sm:gap-5" : "flex-wrap gap-3"}`}>
       <Link href="/giris" className={compact ? "py-2 text-xs hover:underline sm:text-sm" : `${buttonClass("secondary")} min-h-12! rounded-full! px-6!`}>
         {copy.signIn}
       </Link>
-      <Link href="/kayit" className={`${buttonClass("accent", compact ? "sm" : "md")} rounded-full! ${compact ? "min-h-9! sm:px-5!" : "min-h-12! px-6!"}`}>
-        {copy.signUp}
+      <Link href={open ? "/kayit" : "/giris#ornek"} className={`${buttonClass("accent", compact ? "sm" : "md")} rounded-full! ${compact ? "min-h-9! sm:px-5!" : "min-h-12! px-6!"}`}>
+        {open ? copy.signUp : copy.tryExample}
         {!compact && <ArrowRight aria-hidden size={17} />}
       </Link>
     </div>
@@ -61,7 +63,8 @@ function Hero() {
         </div>
         <p className="mt-5 font-display text-lg tracking-tight sm:text-[22px]">{copy.product}</p>
         <h1 className="mt-3 font-display text-[clamp(2.5rem,12.6vw,7.5rem)]/[1.08] tracking-[-0.06em]">{copy.headline}</h1>
-        <p className="mx-auto mt-5 max-w-2xl text-[17px]/[1.55] text-balance text-muted sm:text-[21px]">{copy.intro}</p>
+        <p className="mt-5 text-base font-medium text-balance sm:text-xl">{copy.focus}</p>
+        <p className="mx-auto mt-2 max-w-2xl text-[17px]/[1.55] text-balance text-muted sm:text-[21px]">{copy.intro}</p>
         <div className="mt-7"><Actions /></div>
       </div>
     </section>
@@ -140,6 +143,7 @@ function Trust() {
 }
 
 export function LandingPage() {
+  const open = signupEnabled();
   return (
     <div className="landing">
       <Navigation />
@@ -151,8 +155,8 @@ export function LandingPage() {
         <Audience kind="supplier" />
         <Trust />
         <section data-reveal className="landing-width pt-20 text-center">
-          <h2 className="landing-title">{copy.start}</h2>
-          <p className="mt-4 mb-7 text-[15px]/6 text-muted">{copy.startText}</p>
+          <h2 className="landing-title">{open ? copy.start : copy.tryTitle}</h2>
+          <p className="mt-4 mb-7 text-[15px]/6 text-muted">{open ? copy.startText : copy.tryText}</p>
           <Actions />
         </section>
       </Entrance>

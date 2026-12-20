@@ -8,16 +8,22 @@ import type { ChatRequestBody, ChatResponse, ChatRole, ChatTurn } from "@/lib/ap
 import { apiJson } from "@/lib/client";
 import { useSupplierArea } from "@/features/supplier-area/SupplierContext";
 import { chatMessages as m } from "./messages";
-import { parseReply } from "./reply";
+import { parseReply, replyBlocks } from "./reply";
 
 type Turn = ChatTurn & { aiUsed?: boolean; failed?: boolean };
 
-function Reply({ text, onNavigate }: { text: string; onNavigate: () => void }) {
+type ReplyProps = { text: string; onNavigate: () => void };
+
+function InlineReply({ text, onNavigate }: ReplyProps) {
   return (
     <>
       {parseReply(text).map((part, index) =>
         part.kind === "text" ? (
-          <span key={index}>{part.text}</span>
+          <span key={index}>
+            {part.text.split(/(\*\*[^*\n]+\*\*)/).map((chunk, i) =>
+              i % 2 ? <strong key={i}>{chunk.slice(2, -2)}</strong> : chunk.replaceAll("*", ""),
+            )}
+          </span>
         ) : (
           <Link
             key={index}
@@ -25,12 +31,24 @@ function Reply({ text, onNavigate }: { text: string; onNavigate: () => void }) {
             onClick={onNavigate}
             className="font-semibold text-accent underline underline-offset-2 hover:text-accent-dark"
           >
-            {part.label}
+            {part.label.replaceAll("*", "")}
           </Link>
         ),
       )}
     </>
   );
+}
+
+export function Reply({ text, onNavigate }: ReplyProps) {
+  return replyBlocks(text).map(({ list, lines }, index) => list ? (
+    <ul className="my-1 list-disc space-y-1 pl-5" key={index}>
+      {lines.map((line, i) => <li key={i}><InlineReply text={line} onNavigate={onNavigate} /></li>)}
+    </ul>
+  ) : (
+    <p key={index} className="whitespace-pre-line">
+      <InlineReply text={lines.join("\n")} onNavigate={onNavigate} />
+    </p>
+  ));
 }
 
 export function ChatPanel({ role, supplierId }: { role: ChatRole; supplierId?: string }) {
@@ -162,13 +180,13 @@ export function ChatPanel({ role, supplierId }: { role: ChatRole; supplierId?: s
               {turn.text}
             </p>
           ) : (
-            <p
+            <div
               key={index}
               className={`mr-8 rounded-2xl rounded-bl-sm px-4 py-2.5 text-sm whitespace-pre-line ${turn.failed ? "bg-rose-50 text-rose-800" : "bg-paper text-ink"}`}
             >
               <span className="sr-only">{m.assistant}: </span>
               <Reply text={turn.text} onNavigate={closeOnSmallScreens} />
-            </p>
+            </div>
           ),
         )}
         {busy && (

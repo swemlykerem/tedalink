@@ -6,8 +6,10 @@ import Link from "next/link";
 import { Badge } from "@/components/ui";
 import type { SupplierScore } from "@/domain/types";
 import type { SupplierListItem } from "@/lib/api-types";
+import { TrustBadge } from "@/features/trust/TrustBadge";
+import { BuyerDate } from "./BuyerTrust";
 import { RelationBadge } from "./Scores";
-import { hiddenReasons, messages as m } from "./messages";
+import { companyTypes, hiddenReasons, messages as m } from "./messages";
 
 function initialsOf(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toLocaleUpperCase("tr-TR");
@@ -42,7 +44,7 @@ function ScoreBlock({ label, score, showCount }: { label: string; score: Supplie
   );
 }
 
-export function SupplierCard({ supplier }: { supplier: SupplierListItem }) {
+export function SupplierCard({ supplier, today }: { supplier: SupplierListItem; today?: string }) {
   const href = `/suppliers/${encodeURIComponent(supplier.id)}${supplier.openDisputes ? "#itirazlar" : ""}`;
   return (
     <article className="group relative flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-white p-5 text-sm text-ink transition-colors hover:border-ink">
@@ -63,14 +65,16 @@ export function SupplierCard({ supplier }: { supplier: SupplierListItem }) {
           </p>
           <p className="mt-1 text-xs text-muted">
             {[supplier.employeeRange, supplier.foundedYear && m.founded(supplier.foundedYear),
-              supplier.companyType === "manufacturer" ? m.manufacturer
-                : supplier.companyType === "distributor" ? m.distributor : null]
+              supplier.companyType && companyTypes[supplier.companyType]]
               .filter(Boolean).join(" · ")}
           </p>
         </div>
         <RelationBadge relation={supplier.relation} />
       </div>
 
+      <BuyerDate today={today}>
+        {date => <div><TrustBadge certificates={supplier.certificates ?? []} today={date} /></div>}
+      </BuyerDate>
       {!!supplier.capabilities?.length && (
         <div className="flex flex-wrap gap-1.5">
           {supplier.capabilities.map(capability => (

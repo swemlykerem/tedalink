@@ -41,11 +41,16 @@ const ParsedSchema = z.object({
 
 export type ClaudeParsed = z.infer<typeof ParsedSchema>;
 
+export const TURKISH_STYLE = `Use informal singular "sen" or neutral wording. Never use "siz", "sizin",
+"seçmenizi" or "öneririz". Example: "Bu firmayı öneririm."
+Copy formatted quantities with their exact units ("2.000 koli", "800 kg") and amounts ("37.900 TL")
+as given. Never write "birim" or guess a unit.`;
+
 const PARSE_SYSTEM = `You read short Turkish purchasing requests from a manufacturer's buyer and extract the need.
-Return:
+Return only structured data, without addressing the buyer or adding a recommendation:
 - materialId: the id of the catalogue material the buyer means, or null if none fits.
 - materialText: the material as the buyer wrote it.
-- qty: the quantity in the material's unit as a number ("2 bin" is 2000, "2.000" is 2000), or null.
+- qty: the quantity in the catalogue unit as a number ("2 bin koli" and "2.000 koli" both mean 2000), or null.
 - neededBy: the latest acceptable arrival date as YYYY-MM-DD, or null. Resolve relative dates
   ("yarın", "3 gün içinde", "cumaya kadar") against today's date. A date without a year is the
   next such date on or after today.
@@ -57,7 +62,7 @@ export async function parseWithClaude(
   today: IsoDate,
   endUser?: string,
 ): Promise<ClaudeParsed | null> {
-  const catalogue = materials.map((m) => `${m.id}: ${m.name} (birim: ${m.unit})`).join("\n");
+  const catalogue = materials.map((m) => `${m.id}: ${m.name} (${m.unit})`).join("\n");
   const user = `Today: ${today}\n\nCatalogue:\n${catalogue}\n\nRequest:\n${maskedText}`;
   if (eachlabsAvailable()) {
     return jsonWithEachlabs({
@@ -95,15 +100,14 @@ export async function parseWithClaude(
 const RationaleSchema = z.object({ rationale: z.string() });
 
 const RATIONALE_SYSTEM = `You explain a supplier recommendation to a Turkish purchasing manager in plain Turkish.
-Write 2 to 4 short sentences, no lists, no markdown. Use only the facts and numbers given; do not
-add any. Refer to suppliers only by their codes exactly as given (T1, T2, T3, MEVCUT). The codes are
-later replaced by company names, so never attach a Turkish suffix or apostrophe to a code: put the
-suffix on a following word instead ("T1 firmasını", "T2 firmasının", "MEVCUT tedarikçisini"), never
-"T1'i" or "T2'nin".
-If the decision is to wait, explain the cost comparison and advise waiting and asking MEVCUT
-for an early or partial shipment. Do not recommend an alternative in that case. Otherwise say which
-candidate to choose and why in money and days, mention the main risk of the runner-up, and, when
-there is a current supplier, what waiting for it costs.`;
+${TURKISH_STYLE}
+Kısa yaz, en fazla 2 cümle. Liste veya Markdown kullanma. Tahmin uyarısını uygulama ekler.
+Start with T1 and the strongest reason to choose it. If MEVCUT is present, give the expected downtime
+cost of waiting for it. Use only supplied facts. Do not repeat the request or list every number.
+If the decision is to wait, start with MEVCUT instead, advise asking for an early or partial shipment
+and explain the cost comparison. Do not recommend switching in that case.
+Supplier codes are replaced by company names. Keep them exact, with no suffix or apostrophe
+("T1 firmasını", never "T1'i").`;
 
 /** Facts arrive with suppliers as codes; the caller puts the names back. */
 export async function rationaleWithClaude(

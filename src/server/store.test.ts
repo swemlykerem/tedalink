@@ -15,11 +15,10 @@ const input = {
   qty: 2000, neededBy: "2026-12-24",
 };
 const confirmation = {
-  status: "confirmed", confirmedQty: 1750, confirmedDispatchDate: "2026-12-23",
+  status: "confirmed", confirmedQty: 1750, confirmedDispatchDate: "2026-12-23", unitPriceTry: 17.4,
 } as const;
 const order = seed.orders[0];
 const buyerStock = seed.stock.flatMap(({ companyId, ...row }) => companyId === buyer.companyId ? [row] : []);
-const buyerRequests = seed.availabilityRequests.filter(r => r.companyId === buyer.companyId);
 const buyerOrderIds = new Set(seed.orders.filter(o => o.companyId === buyer.companyId).map(o => o.id));
 const buyerDisputes = seed.disputes.filter(d => buyerOrderIds.has(d.orderId));
 const objection = { supplierId: order.supplierId, orderId: order.id, text: "Tarih hatalı." };
@@ -155,6 +154,7 @@ describe("availability", () => {
   });
 
   it("rejects unknown references, unavailable pairings and invalid quantities or dates", async () => {
+    const buyerRequests = (await snapshot()).availabilityRequests;
     await expect(createAvailabilityRequest({ ...buyer, companyId: null }, input)).rejects.toThrow();
     for (const changes of [
       { supplierId: "missing" }, { materialId: "missing" },
@@ -167,14 +167,16 @@ describe("availability", () => {
   });
 
   it("rejects invalid responses before changing either record", async () => {
-    const inegol = scopeFor("s-inegol-ambalaj");
-    await expect(respondToAvailabilityRequest(inegol, "missing", confirmation)).rejects.toThrow();
+    const request = await create();
+    const buyerRequests = (await snapshot()).availabilityRequests;
+    await expect(respondToAvailabilityRequest(supplier, "missing", confirmation)).rejects.toThrow();
     for (const changes of [
-      { confirmedQty: undefined }, { confirmedQty: NaN }, { confirmedQty: 0 },
+      { confirmedQty: undefined }, { confirmedQty: NaN }, { confirmedQty: 0 }, { confirmedQty: request.qty + 1 },
+      { unitPriceTry: undefined }, { unitPriceTry: 0 }, { unitPriceTry: 17.401 },
       { confirmedDispatchDate: undefined }, { confirmedDispatchDate: "2026-12-32" },
       { confirmedDispatchDate: "2026-12-18" }, { status: "unknown" as never },
     ]) {
-      await expect(respondToAvailabilityRequest(inegol, "ar-2", { ...confirmation, ...changes })).rejects.toThrow();
+      await expect(respondToAvailabilityRequest(supplier, request.id, { ...confirmation, ...changes })).rejects.toThrow();
     }
     const data = await snapshot();
     expect(data.availabilityRequests).toEqual(buyerRequests);
@@ -199,6 +201,7 @@ describe("disputes", () => {
     const other = seed.suppliers.find(s => s.id !== order.supplierId)!;
     await expect(createDispute(scopeFor(other.id), objection)).rejects.toThrow();
     await expect(createDispute(objector, { ...objection, orderId: "missing" })).rejects.toThrow();
+    await expect(createDispute(objector, { ...objection, orderId: "po-41" })).rejects.toThrow("Sipariş bulunamadı.");
     await expect(createDispute(objector, { ...objection, text: "  " })).rejects.toThrow();
     await expect(setDisputeStatus(buyer, "missing", "accepted")).rejects.toThrow();
     await expect(setDisputeStatus(scopeFor("c2"), "d-1", "accepted")).rejects.toThrow();

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { snapshot, setupTestDatabase } from "../test-db";
+import { getOverview } from "../queries";
+import { lookupOverview } from "./chat-tools";
 import { chatByRules } from "./chat-fallback";
 
 setupTestDatabase();
@@ -14,7 +16,14 @@ describe("chatByRules", () => {
     chatByRules(await snapshot(), { role: "buyer", supplierId: "s-inegol-ambalaj", question });
 
   it("lists the orders that need attention with Plan B links", async () => {
+    const data = await snapshot();
+    const { risks } = getOverview(data);
+    const tool = lookupOverview(data);
+    expect(tool.attentionCount).toBe(risks.length);
+    expect(tool.ordersNeedingAttention.map(row => row.orderId)).toEqual(risks.map(row => row.orderId));
     const reply = await buyer("Dikkat isteyen siparişlerim neler?");
+    expect(reply).toContain("Bugün " + risks.length + " sipariş seni bekliyor");
+    expect(reply.match(/\[B planı\]/g)).toHaveLength(risks.length);
     expect(reply).toContain("Marmara Koli");
     expect(reply).toMatch(/\[B planı\]\(\/assistant\?materialId=m-koli/);
   });
@@ -26,7 +35,9 @@ describe("chatByRules", () => {
   });
 
   it("asks for what a Plan B question misses", async () => {
-    expect(await buyer("koli lazım, B planı bul")).toContain("miktarı, tarihi");
+    const reply = await buyer("koli lazım, B planı bul");
+    expect(reply).toContain("miktarı, tarihi");
+    expect(reply).toContain("[Tedarik Asistanı](/assistant)");
   });
 
   it("answers a supplier only about its own panel", async () => {
