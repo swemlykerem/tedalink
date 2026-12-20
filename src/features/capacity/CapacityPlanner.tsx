@@ -138,7 +138,7 @@ export function CapacityPlanner() {
       {portal && (
         <div className="space-y-5">
           <InfoNote>
-            Bildirdiğin miktar, üreticilerin B planı önerilerinde &ldquo;Beyan edilmiş kapasite&rdquo; olarak
+            Bildirdiğin miktar, üreticilere sunulan alternatiflerde &ldquo;Beyan edilmiş kapasite&rdquo; olarak
             görünür. Bir talebi onayladığında o haftanın kapasitesi &ldquo;Talep için onaylı&rdquo; olur.
           </InfoNote>
           {portal.capacity.length === 0 ? (

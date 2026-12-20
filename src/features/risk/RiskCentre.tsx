@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { buttonClass, Card, EmptyState, InfoNote } from "@/components/ui";
 import { Banner } from "@/features/home/Banner";
+import { orderHref } from "@/features/deliveries/stages";
 import { StageLabel, useTracking } from "@/features/deliveries/Tracking";
 import { messages as home } from "@/features/home/messages";
 import { assistantHref } from "@/features/overview/overview";
@@ -21,7 +22,7 @@ export function RiskCentre({ company, risks, kpis }: Pick<OverviewResponse, "com
   const hasCost = company.downtimeCostPerDayTry > 0;
   const { byId } = useTracking();
   const hasOrders = kpis.suppliersTracked > 0;
-  const total = risks.reduce((sum, row) => sum + row.expectedDowntimeCostTry, 0);
+  const total = risks.reduce((sum, row) => row.covered ? sum : sum + row.expectedDowntimeCostTry, 0);
 
   // The header bell may navigate here before the overview finishes loading.
   useEffect(() => {
@@ -45,12 +46,13 @@ export function RiskCentre({ company, risks, kpis }: Pick<OverviewResponse, "com
         {risks.length ? (
           <ul className="divide-y divide-line px-5 pb-5 sm:px-6 lg:max-h-[26rem] lg:overflow-y-auto lg:[scrollbar-width:thin]">
             {risks.map(row => {
-              const stage = byId.get(row.orderId)?.history.at(-1);
+              const plan = row.covered && row.planOrders?.[0];
+              const stage = !row.covered && byId.get(row.orderId)?.history.at(-1);
               return (
                 <li key={row.orderId} className="space-y-2 py-5 text-sm wrap-anywhere first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                     <SupplierLink id={row.supplierId} name={row.supplierName} />
-                    {row.expectedDelayDays === 0 ? (
+                    {row.covered ? <span className="text-sm font-medium">{m.planCovered}</span> : row.expectedDelayDays === 0 ? (
                       <span className="text-sm text-muted">{m.noDowntime}</span>
                     ) : hasCost && <span className="text-lg font-light tabular-nums">
                       <span className="mr-2 text-xs text-muted">{m.estimate}</span>{formatTry(row.expectedDowntimeCostTry)}
@@ -60,15 +62,17 @@ export function RiskCentre({ company, risks, kpis }: Pick<OverviewResponse, "com
                   {stage && <p className="text-muted"><StageLabel event={stage} /></p>}
                   <p className="text-[13px]/5 text-muted">
                     {row.reason}
-                    {row.expectedDelayDays === 0 && row.stockCoverDays !== null && ` ${m.covered(formatDate(row.downtimeFrom))}`}
+                    {!row.covered && row.expectedDelayDays === 0 && row.stockCoverDays !== null && ` ${m.covered(formatDate(row.downtimeFrom))}`}
                   </p>
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                    <div className="space-y-1 text-xs tabular-nums">
+                    {!row.covered && <div className="space-y-1 text-xs tabular-nums">
                       {row.stockCoverDays !== null && <p className="font-semibold">{m.lineStops(formatDate(row.downtimeFrom))}</p>}
                       {row.stockCoverDays !== null && row.source && <p className="text-muted">{m[row.source]}</p>}
                       {row.expectedDelayDays > 0 && <p className="text-muted">{m.delay(formatDays(row.expectedDelayDays))}</p>}
-                    </div>
-                    <Link href={assistantHref(row.prefill)} className={buttonClass("accent", "sm")}>{home.plan}</Link>
+                    </div>}
+                    <Link href={plan ? orderHref(plan.orderId) : assistantHref(row.prefill)} className={buttonClass("accent", "sm")}>
+                      {plan ? home.trackOrder : home.plan}
+                    </Link>
                   </div>
                 </li>
               );

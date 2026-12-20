@@ -27,7 +27,7 @@ it("seeds complete trade documents with one expired and several expiring certifi
     const documents = s.certificates!;
     const kinds = documents.map(c => c.kind);
     expect(kinds).toContain("ISO 9001");
-    if (s.companyType === "subcontractor") expect(kinds).toEqual(expect.arrayContaining(["IATF 16949", "ISO 14001"]));
+    if (s.companyType === "subcontractor") expect(kinds).toEqual(expect.arrayContaining(["GOTS", "ISO 14001"]));
     if (s.capabilities?.includes("oluklu-kesim")) expect(kinds).toContain("FSC");
     expect(factoryProfile(s.location)?.contactName).toBeTruthy();
     return documents.map(c => {
@@ -57,7 +57,7 @@ it("links the supplier home to the single pending check and hides controls for v
 it("offers the full type list, optional document URL and a bounded profile editor", () => {
   const form = { today, cancel: noop, submit: noop, pending: false };
   const html = render(createElement(CertificateForm, form));
-  for (const label of ["ISO 9001", "ISO 14001", "IATF 16949", "ISO 45001", "FSC", "TSE", "CE", "Diğer"]) {
+  for (const label of ["ISO 9001", "ISO 14001", "GOTS", "ISO 45001", "FSC", "TSE", "CE", "Diğer"]) {
     expect(html).toContain(label);
   }
   expect(html).toContain('type="url"');

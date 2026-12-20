@@ -7,6 +7,7 @@ export type Stage = StageEvent["stage"];
 export const stages = ["received", "production", "inspection", "packed", "dispatched", "delivered"] as const;
 export const noteLimit = 240;
 export const trackingPath = "/api/orders/stages";
+export const orderHref = (id: string) => `/deliveries?siparis=${encodeURIComponent(id)}`;
 
 type OrderDates = Pick<DeliveryRow, "orderId" | "orderDate" | "dispatchDate" | "deliveryDate">;
 export type TrackedOrder = OrderDates & Pick<DeliveryRow,

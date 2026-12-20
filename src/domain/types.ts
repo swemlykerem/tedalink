@@ -1,5 +1,5 @@
-// The data contract every part of the app shares.
-// Shared shapes of the domain model; every module builds against these.
+// The data contract every part of the app shares. Changing a type here is the lead's job
+// (see AGENTS.md): lanes build against these shapes and must not edit this file.
 
 /** Calendar date 'YYYY-MM-DD' (Europe/Istanbul), no time of day. */
 export type IsoDate = string;
@@ -45,7 +45,7 @@ export interface Supplier {
   isSoleProprietorship: boolean;
 }
 
-export type CertificateKind = "ISO 9001" | "IATF 16949" | "ISO 14001" | "ISO 45001" | "FSC" | "TSE" | "CE" | "other";
+export type CertificateKind = "ISO 9001" | "GOTS" | "ISO 14001" | "ISO 45001" | "FSC" | "TSE" | "CE" | "other";
 
 export interface SupplierCertificate {
   kind: CertificateKind;
@@ -72,7 +72,7 @@ export interface Material {
   unitWeightKg: number;
   /** Volume of one unit in cubic decimetres (litres), for volumetric weight. */
   unitVolumeDm3: number;
-  /** Production part or special process: a new supplier needs customer approval (e.g. PPAP). */
+  /** A new supplier for this material or process needs customer approval. */
   requiresApproval: boolean;
   requiredCertificates?: CertificateKind[];
   requiredCapabilities?: string[];

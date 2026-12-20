@@ -29,10 +29,10 @@ export const copy = {
   tryText: "Örnek bir hesap seç. Üretici olarak riskli siparişleri gör veya tedarikçi olarak gelen talepleri yanıtla.",
   product: "Tedalink",
   headline: "Hat durmasın.",
-  focus: "Otomotiv yan sanayi için tedarik riski yönetimi.",
+  focus: "Orta ölçekli üreticiler için tedarik riski yönetimi.",
   intro: "Tedarikçin geciktiğinde malzemeyi kimin, ne zaman ve kaça getirebileceğini gör.",
   statement: "Hangi sipariş üretimi aksatabilir?",
-  explanation: "Tedalink, firmanın teslimat kayıtlarından riskli siparişleri belirler. Beklemenin bedelini hesaplar ve sana bir B planı sunar.",
+  explanation: "Tedalink, firmanın teslimat kayıtlarından riskli siparişleri belirler. Beklemenin bedelini hesaplar ve sana alternatif tedarikçiyi sunar.",
   close: "Kapat",
   details: "Ayrıntıları aç",
   trustTitle: "Ticari verilerin sana ait.",
@@ -40,7 +40,7 @@ export const copy = {
   startText: "Hesabını oluştur, e-posta adresini doğrula ve firmanı kaydet.",
 };
 
-// Snapshot of the example company's corrugated box request.
+// Snapshot of the example company's corrugated box request in docs/demo.md.
 const daily = 240_000;
 const days = 6;
 const freight = 1_800;
@@ -57,9 +57,9 @@ export const example = {
   daily: `Örnek şirket: günlük duruş bedeli ${formatTry(daily)}`,
   wait: `Beklersen (${formatDays(days)})`,
   waitCost: formatTry(days * daily),
-  backup: "B planıyla",
-  backupCost: formatTry(downtime),
-  downtime: "Beklenen duruş maliyeti",
+  backup: "Alternatifle",
+  backupCost: formatTry(downtime + freight),
+  downtime: "Duruş ve ek nakliye",
   score: 95,
   deliveries: "25 teslimat",
   rates: [
@@ -76,10 +76,10 @@ export const cards = {
   },
   cost: {
     title: `Olası tasarruf ${example.saving}`,
-    detail: `Örnek şirketin koli siparişi için beklenen gecikme ${formatDays(days)}. Günlük duruş bedeli ${formatTry(daily)} olduğu için beklemenin maliyeti ${example.waitCost}. İnegöl Ambalaj ile beklenen duruş maliyeti ${example.backupCost}. Nakliyeyi de düşünce olası tasarruf ${example.saving}. Malzeme bedeli bu karşılaştırmaya dahil değil.`,
+    detail: `Örnek şirketin koli siparişinde ${formatDays(days)} beklemek, günlük ${formatTry(daily)} duruş bedeliyle ${example.waitCost} tutuyor. İnegöl Ambalaj ile duruş beklenmiyor. Ek nakliye ${example.backupCost} tutuyor. Olası tasarruf ${example.saving}. Malzeme bedeli bu karşılaştırmaya dahil değil.`,
   },
   offer: {
-    title: "B planın",
+    title: "Alternatifin",
     detail: `Örnek şirketin son alış fiyatıyla koliler ${formatTry(material)}, tahmini nakliye ${formatTry(freight)} tutuyor. Beklenen duruş maliyetiyle birlikte toplam ${example.total}. Fiyatını bilmediğin tedarikçiden teklif isteyebilirsin.`,
   },
   score: {
@@ -88,7 +88,7 @@ export const cards = {
   },
   request: {
     title: "Kapasiteyi kaynağından doğrula.",
-    detail: "Tedarikçiye ne kadar malzemeye ne zaman ihtiyacın olduğunu gönder. Miktarı ve sevk tarihini onayladığında B planını bu yanıtla yeniden hesapla.",
+    detail: "Tedarikçiye ne kadar malzemeye ne zaman ihtiyacın olduğunu bildir. Miktarı ve sevk tarihini onaylamasını iste. Alternatifleri bu yanıtla yeniden hesapla.",
   },
 };
 
@@ -100,11 +100,11 @@ export const steps = [
 
 export const audiences = {
   buyer: {
-    title: "Riskli siparişten B planına.",
+    title: "Riskli siparişten alternatife.",
     points: [
-      "OEM’e teslim tarihini riske atan parça siparişlerini bul.",
-      "B planlarını karşılaştırırken hat duruşu maliyetini de hesaba kat.",
-      "Kaplama ve ısıl işlem tedarikçilerinin IATF 16949 sertifikasını kontrol et.",
+      "Müşterine teslim tarihini riske atan siparişleri bul.",
+      "Alternatifleri karşılaştırırken hat duruşu maliyetini de hesaba kat.",
+      "Fason ve kritik tedarikçilerin sertifikalarını kontrol et.",
     ],
   },
   supplier: {

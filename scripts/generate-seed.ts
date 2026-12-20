@@ -41,10 +41,10 @@ const gebze = city("Gebze", 40.8027, 29.4307);
 const adapazari = city("Adapazarı", 40.7569, 30.3781);
 const manisa = city("Manisa", 38.6191, 27.4289);
 const companies: Company[] = [
-  { id: "c1", name: "Nilüfer Metal Parça A.Ş.", sector: "Otomotiv yan sanayi", location: bursa, downtimeCostPerDayTry: 240000 },
-  { id: "c2", name: "Dişliyaka Pres A.Ş.", sector: "Metal parça", location: gebze, downtimeCostPerDayTry: 285000 },
-  { id: "c3", name: "Yaykıran Kalıp A.Ş.", sector: "Otomotiv yan sanayi", location: adapazari, downtimeCostPerDayTry: 195000 },
-  { id: "c4", name: "Spilova Plastik A.Ş.", sector: "Plastik parça", location: manisa, downtimeCostPerDayTry: 165000 },
+  { id: "c1", name: "Nilüfer Tekstil A.Ş.", sector: "Tekstil", location: bursa, downtimeCostPerDayTry: 240000 },
+  { id: "c2", name: "Dişliyaka Konfeksiyon A.Ş.", sector: "Hazır giyim", location: gebze, downtimeCostPerDayTry: 285000 },
+  { id: "c3", name: "Yaykıran Örme A.Ş.", sector: "Tekstil", location: adapazari, downtimeCostPerDayTry: 195000 },
+  { id: "c4", name: "Spilova Denim A.Ş.", sector: "Hazır giyim", location: manisa, downtimeCostPerDayTry: 165000 },
 ];
 
 function material(
@@ -63,15 +63,15 @@ const materials = [
     false, ["ISO 9001"], ["oluklu-kesim", "baski"]),
   material("m-strec", "Streç film 50 cm", "packaging", "rulo", 2.5, 6),
   material("m-palet", "Ahşap palet 80x120", "packaging", "palet", 20, 150),
-  material("m-civata", "Civata M8x25 DIN 933 8.8", "fasteners", "adet", 0.015, 0.002,
+  material("m-civata", "Metal düğme 17 mm", "fasteners", "adet", 0.015, 0.002,
     true, undefined, ["soguk-dovme", "dis-haddeleme"]),
-  material("m-somun", "Somun M8 DIN 934", "fasteners", "adet", 0.005, 0.0008,
+  material("m-somun", "Fermuar 18 cm", "fasteners", "adet", 0.005, 0.0008,
     true, undefined, ["kilavuz-cekme"]),
-  material("m-yag", "Bor yağı (kesme sıvısı)", "consumables", "lt", 1, 1),
-  material("m-tel", "Kaynak teli SG2 1,0 mm", "consumables", "kg", 1, 0.15),
+  material("m-yag", "Yumuşatıcı (silikon bazlı)", "consumables", "lt", 1, 1),
+  material("m-tel", "Dikiş ipliği (polyester)", "consumables", "kg", 1, 0.15),
   material("m-rulman", "Rulman 6205-2RS", "spare-parts", "adet", 0.13, 0.05),
-  material("m-kaplama", "Çinko-nikel kaplama (fason)", "coating", "kg", 1, 0.2, true, undefined, ["cinko-nikel"]),
-  material("m-isil", "Islah ısıl işlemi (fason)", "heat-treatment", "kg", 1, 0.2, true, undefined, ["islah"]),
+  material("m-kaplama", "Kumaş boyama (fason)", "coating", "kg", 1, 0.2, true, undefined, ["cinko-nikel"]),
+  material("m-isil", "Denim yıkama (fason)", "heat-treatment", "kg", 1, 0.2, true, undefined, ["islah"]),
 ];
 
 type Profile = [onTime: number, minLate: number, maxLate: number, mismatchRate: number, rejectRate: number];
@@ -156,79 +156,79 @@ const vendors: Vendor[] = [
     profile: [0.80, 1, 3, 0.06, 0.01], offers: [["m-koli", 2, 500, 17.10, 1000, 2000]],
   },
   {
-    id: "s-bursa-kaplama", name: "Bursa Kaplama", location: city("Bursa", 40.1861, 29.0634),
+    id: "s-bursa-kaplama", name: "Bursa Boyahane", location: city("Bursa", 40.1861, 29.0634),
     employeeRange: "20-49", foundedYear: 1996, companyType: "subcontractor",
     zone: "Nilüfer Sanayi Bölgesi",
     capabilities: ["cinko-nikel", "pasivasyon", "kalinlik-olcumu"],
     certificates: [
       { kind: "ISO 9001", expiresOn: "2028-03-14", source: "verified" },
-      { kind: "IATF 16949", expiresOn: "2027-09-30", source: "declared" },
+      { kind: "GOTS", expiresOn: "2027-09-30", source: "declared" },
       { kind: "ISO 14001", expiresOn: "2027-01-31", source: "verified" },
     ],
     profile: [0.90, 1, 4, 0.04, 0.015], offers: [["m-kaplama", 3, 100, 38, 1500, 1800]],
   },
   {
-    id: "s-izmit-yuzey", name: "İzmit Yüzey", location: city("İzmit", 40.7654, 29.9408),
+    id: "s-izmit-yuzey", name: "İzmit Boya Terbiye", location: city("İzmit", 40.7654, 29.9408),
     employeeRange: "50-99", foundedYear: 1987, companyType: "subcontractor",
     zone: "Alikahya OSB",
     capabilities: ["cinko-nikel", "tuz-puskurtme", "pasivasyon"],
     certificates: [
       { kind: "ISO 9001", expiresOn: "2027-11-16", source: "verified" },
-      { kind: "IATF 16949", expiresOn: "2028-05-05", source: "verified" },
+      { kind: "GOTS", expiresOn: "2028-05-05", source: "verified" },
       { kind: "ISO 14001", expiresOn: "2028-05-22", source: "verified" },
     ],
     profile: [0.94, 1, 2, 0.03, 0.009], offers: [["m-kaplama", 2, 100, 41, 1200, 1600]],
   },
   {
-    id: "s-manisa-galvaniz", name: "Manisa Galvaniz", location: city("Manisa", 38.648, 27.3772),
+    id: "s-manisa-galvaniz", name: "Manisa Boyahane", location: city("Manisa", 38.648, 27.3772),
     employeeRange: "20-49", foundedYear: 2008, companyType: "subcontractor",
     zone: "Manisa OSB",
     capabilities: ["cinko-nikel", "kalinlik-olcumu"],
     certificates: [
       { kind: "ISO 9001", expiresOn: "2027-06-08", source: "declared" },
-      { kind: "IATF 16949", expiresOn: "2027-08-30", source: "verified" },
+      { kind: "GOTS", expiresOn: "2027-08-30", source: "verified" },
       { kind: "ISO 14001", expiresOn: "2027-12-18", source: "verified" },
     ],
     profile: [0.85, 2, 4, 0.08, 0.022], offers: [["m-kaplama", 3, 100, 36, 2200, 2400]],
   },
   {
-    id: "s-erginova-yuzey", name: "Erginova Yüzey İşlem", location: city("Bilecik", 40.1451, 29.9799),
+    id: "s-erginova-yuzey", name: "Erginova Terbiye", location: city("Bilecik", 40.1451, 29.9799),
     employeeRange: "100-249", foundedYear: 2001, companyType: "subcontractor",
     zone: "Bilecik 1. OSB",
     capabilities: ["cinko-nikel", "pasivasyon", "tuz-puskurtme"],
     certificates: [
       { kind: "ISO 9001", expiresOn: "2028-01-26", source: "verified" },
-      { kind: "IATF 16949", expiresOn: "2027-07-12", source: "verified" },
+      { kind: "GOTS", expiresOn: "2027-07-12", source: "verified" },
       { kind: "ISO 14001", expiresOn: "2028-08-15", source: "declared" },
     ],
     profile: [0.91, 1, 2, 0.04, 0.012], offers: [["m-kaplama", 2, 100, 39, 1400, 2000]],
   },
   {
-    id: "s-yivkent", name: "Yivkent Bağlantı", location: city("Çorlu", 41.1592, 27.8000),
+    id: "s-yivkent", name: "Yivkent Aksesuar", location: city("Çorlu", 41.1592, 27.8000),
     employeeRange: "100-249", foundedYear: 1980, companyType: "manufacturer",
     zone: "Çorlu 1. OSB",
     capabilities: ["soguk-dovme", "dis-haddeleme", "kilavuz-cekme"],
     certificates: [
       { kind: "ISO 9001", expiresOn: "2027-05-17", source: "verified" },
-      { kind: "IATF 16949", expiresOn: "2028-02-09", source: "declared" },
+      { kind: "GOTS", expiresOn: "2028-02-09", source: "declared" },
     ],
     profile: [0.81, 2, 5, 0.1, 0.018],
     offers: [["m-civata", 3, 5000, 1.85, 80000, 90000], ["m-somun", 2, 5000, 0.72, 90000, 100000]],
   },
   {
-    id: "s-sikiyiv", name: "Sıkıyiv Metal", location: city("Konya", 37.8746, 32.4932),
+    id: "s-sikiyiv", name: "Sıkıyiv Düğme", location: city("Konya", 37.8746, 32.4932),
     employeeRange: "250-499", foundedYear: 1976, companyType: "manufacturer",
     zone: "Konya OSB",
     capabilities: ["soguk-dovme", "dis-haddeleme", "kilavuz-cekme", "sertlik-olcumu"],
     certificates: [
       { kind: "ISO 9001", expiresOn: "2028-09-20", source: "verified" },
-      { kind: "IATF 16949", expiresOn: "2027-10-03", source: "verified" },
+      { kind: "GOTS", expiresOn: "2027-10-03", source: "verified" },
     ],
     profile: [0.93, 1, 3, 0.03, 0.007],
     offers: [["m-civata", 2, 5000, 2.05, 60000, 65000], ["m-somun", 2, 5000, 0.81, 65000, 70000]],
   },
   {
-    id: "s-kivrilim", name: "Kıvrılım Sanayi Malzemeleri", location: city("Düzce", 40.8438, 31.1565),
+    id: "s-kivrilim", name: "Kıvrılım Tekstil Malzemeleri", location: city("Düzce", 40.8438, 31.1565),
     employeeRange: "10-19", foundedYear: 2011, companyType: "distributor",
     zone: "Düzce 1. OSB",
     capabilities: ["kesme-sivisi", "kaynak-teli", "strec-film", "ahsap-palet"],
@@ -273,25 +273,25 @@ const vendors: Vendor[] = [
     profile: [0.92, 1, 2, 0.05, 0.008], offers: [["m-rulman", 1, 10, 121, 200, 260]],
   },
   {
-    id: "s-tavyaka", name: "Tavyaka Isıl İşlem", location: city("Balıkesir", 39.6484, 27.8826),
+    id: "s-tavyaka", name: "Tavyaka Yıkama", location: city("Balıkesir", 39.6484, 27.8826),
     employeeRange: "50-99", foundedYear: 1985, companyType: "subcontractor",
     zone: "Balıkesir OSB",
     capabilities: ["islah", "menevisleme", "sertlik-olcumu"],
     certificates: [
       { kind: "ISO 9001", expiresOn: "2028-04-11", source: "verified" },
-      { kind: "IATF 16949", expiresOn: "2027-08-02", source: "declared" },
+      { kind: "GOTS", expiresOn: "2027-08-02", source: "declared" },
       { kind: "ISO 14001", expiresOn: "2028-09-20", source: "verified" },
     ],
     profile: [0.89, 1, 3, 0.04, 0.012], offers: [["m-isil", 4, 100, 28, 2100, 2500]],
   },
   {
-    id: "s-korvadi", name: "Korvadi Isıl İşlem", location: city("Adapazarı", 40.7014, 30.4257),
+    id: "s-korvadi", name: "Korvadi Yıkama", location: city("Adapazarı", 40.7014, 30.4257),
     employeeRange: "20-49", foundedYear: 2013, companyType: "subcontractor",
     zone: "Sakarya 1. OSB",
     capabilities: ["islah", "gerilim-giderme", "sertlik-olcumu"],
     certificates: [
       { kind: "ISO 9001", expiresOn: "2027-12-05", source: "declared" },
-      { kind: "IATF 16949", expiresOn: "2027-02-08", source: "verified" },
+      { kind: "GOTS", expiresOn: "2027-02-08", source: "verified" },
       { kind: "ISO 14001", expiresOn: "2028-10-16", source: "verified" },
     ],
     profile: [0.78, 2, 5, 0.11, 0.025], offers: [["m-isil", 3, 100, 25, 2400, 2600]],
@@ -314,12 +314,12 @@ const contacts = [
   "Özge Erikdal", "Efe Kırlangıçlı", "Seda Yayçın", "Umut Karasöğüt", "Ekin Baharova", "Onur Özdemirli",
 ];
 const trades: Record<string, [string, string, string]> = {
-  "m-koli": ["Otomotiv, gıda ve e-ticaret", "koli", "Baskılı ve baskısız oluklu mukavva kutular üretiyoruz."],
-  "m-kaplama": ["Otomotiv ve beyaz eşya", "kg", "Metal parçalara çinko-nikel kaplama ve pasivasyon uyguluyoruz."],
-  "m-isil": ["Otomotiv ve makine", "kg", "Çelik parçalar için ıslah ve menevişleme yapıyoruz."],
-  "m-civata": ["Makine ve otomotiv", "adet", "Soğuk dövme ile civata ve somun üretiyoruz."],
-  "m-yag": ["Metal işleme ve ambalaj", "lt kesme sıvısı", "Üretim hatlarına sarf ve ambalaj malzemesi sağlıyoruz."],
-  "m-rulman": ["Makine ve bakım", "rulman", "Bakım ekiplerine rulman seçimi ve tedariğinde destek veriyoruz."],
+  "m-koli": ["Tekstil, gıda ve e-ticaret", "koli", "Giyim ürünlerinin sevkiyatı için baskılı ve baskısız oluklu koli üretiyoruz."],
+  "m-kaplama": ["Hazır giyim ve ev tekstili", "kg", "Hazır giyim ve ev tekstili için pamuklu kumaşlara reaktif boyama yapıyoruz."],
+  "m-isil": ["Denim ve hazır giyim", "kg", "Kot ceket ve pantolonlara taş yıkama uyguluyoruz."],
+  "m-civata": ["Hazır giyim ve denim", "adet", "Kot ceket ve pantolonlar için metal düğme ve fermuar üretiyoruz."],
+  "m-yag": ["Tekstil ve ambalaj", "lt yumuşatıcı", "Tekstil fabrikalarına yumuşatıcı, dikiş ipliği, streç film ve palet sağlıyoruz."],
+  "m-rulman": ["Tekstil makineleri ve bakım", "rulman", "Dokuma ve örme makineleri için rulman seçimi ve tedarikinde bakım ekiplerine destek veriyoruz."],
 };
 
 function factory(vendor: Vendor, index: number): FactoryLocation {
@@ -511,7 +511,7 @@ function pending(
 }
 
 // Rows follow the database's material ID order. The box order uses its requested
-// deadline. Nuts and coated parts are issued in batches, with no fixed daily draw.
+// deadline. Zippers and dyed fabrics are issued in batches, with no fixed daily draw.
 const stock: (StockLevel & { companyId: string })[] = [
   { companyId: c1.id, materialId: "m-civata", onHandQty: 750, dailyUseQty: 500, updatedAt: today },
   { companyId: c1.id, materialId: "m-isil", onHandQty: 460, dailyUseQty: 42, updatedAt: today },
@@ -535,8 +535,8 @@ const stock: (StockLevel & { companyId: string })[] = [
 
 // Three shifts every day, including weekends.
 const products = [
-  { id: "p-ayak", companyId: c1.id, name: "Montaj ayağı", unit: "adet", createdAt: today },
-  { id: "p-plaka", companyId: c1.id, name: "Bağlantı plakası", unit: "adet", createdAt: today },
+  { id: "p-ayak", companyId: c1.id, name: "Kot ceket", unit: "adet", createdAt: today },
+  { id: "p-plaka", companyId: c1.id, name: "Kot pantolon", unit: "adet", createdAt: today },
 ];
 const productMaterials = [
   { productId: "p-ayak", materialId: "m-civata", qtyPerUnit: 4 },
@@ -617,11 +617,11 @@ const dataset: Dataset = {
       text: "Sevk miktarı doğru. Eksik görünen miktarın tekrar sayılmasını istiyoruz.",
       status: "rejected", createdAt: byOrder.get(shortOrder.id)!.deliveryDate!,
     },
-    dispute("d-3", "po-1066", "rejected", "Kaplama partisini zamanında teslim ettik. Giriş kaydını kontrol eder misiniz?"),
-    dispute("d-4", "po-498", "rejected", "Somunlar cuma günü depoya ulaştı. Teslim tutanağındaki tarihi esas alır mısınız?"),
-    dispute("d-5", "po-1102", "rejected", "Isıl işlem sonrası tartımda palet darası iki kez düşülmüş olabilir."),
-    dispute("d-6", "po-841", "open", "Son kaplama sepeti ayrı tartıldı. İkinci tartım fişini de kontrol eder misiniz?"),
-    dispute("d-7", "po-710", "open", "Civata sayısı irsaliyeyle uyuşmuyor. Son kutuyu tekrar sayar mısınız?"),
+    dispute("d-3", "po-1066", "rejected", "Boyanan kumaşları zamanında teslim ettik. Giriş kaydını kontrol eder misiniz?"),
+    dispute("d-4", "po-498", "rejected", "Fermuarlar cuma günü depoya ulaştı. Teslim tutanağındaki tarihi esas alır mısınız?"),
+    dispute("d-5", "po-1102", "rejected", "Denim yıkama sonrası tartımda palet darası iki kez düşülmüş olabilir."),
+    dispute("d-6", "po-841", "open", "Son boyalı kumaş topu ayrı tartıldı. İkinci tartım fişini de kontrol eder misiniz?"),
+    dispute("d-7", "po-710", "open", "Düğme sayısı irsaliyeyle uyuşmuyor. Son kutuyu tekrar sayar mısınız?"),
   ],
   availabilityRequests: [
     {

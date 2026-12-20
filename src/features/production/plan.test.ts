@@ -25,13 +25,13 @@ it("fills Monday through Friday without clearing existing weekend shifts", () =>
 
 it("accepts Turkish Excel numbers, tabs, semicolons and blank days, rejecting the whole invalid paste", () => {
   const { products } = initial;
-  const row = [" MONTAJ AYAĞI ", "1.234,5", "", ...Array(12).fill("0")].join("\t");
-  const second = ["Bağlantı plakası", ...Array(14).fill("2")].join(";");
+  const row = [" KOT CEKET ", "1.234,5", "", ...Array(12).fill("0")].join("\t");
+  const second = ["Kot pantolon", ...Array(14).fill("2")].join(";");
   const grid = parsePlan(row + "\r\n" + second, products)!;
   expect(grid.get("p-ayak")!.map(quantity)).toEqual([1234.5, ...Array(13).fill(0)]);
   expect(grid.get("p-plaka")).toEqual(Array(14).fill("2"));
   for (const invalid of [row, second + ";2", second.replace(";2", ";-1"), "unknown;" + second,
-    second.replace(";2", ";6,5,2"), "Bağlantı plakası;3;4"]) {
+    second.replace(";2", ";6,5,2"), "Kot pantolon;3;4"]) {
     expect(parsePlan(row + "\n" + invalid, products)).toBeNull();
   }
 });
@@ -78,7 +78,7 @@ it("links missing stock without claiming a stop, shows sufficient cover and supp
   const html = render(false, getProduction(data));
   expect(html).toContain('href="/stok"');
   expect(html).toContain("Stok 3 Oca 2027 tarihine kadar yetiyor");
-  expect(html).not.toContain("B planı bul");
+  expect(html).not.toContain("Alternatif bul");
   expect(render(false, { ...initial, products: [], productMaterials: [], productionPlan: [], requirements: [] }))
     .toContain("Henüz üretim planı yok");
 });

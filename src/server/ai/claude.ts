@@ -8,11 +8,12 @@ import { z } from "zod";
 import type { IsoDate, Material } from "@/domain/types";
 import { eachlabsAvailable, jsonWithEachlabs } from "./eachlabs";
 import { logAiFailure } from "./log";
+import { ALTERNATIVE_WORDING } from "./text";
 import { ANTHROPIC_MODEL, canSpend, recordUsage } from "./usage";
 
 let client: Anthropic | null = null;
 
-/** The Anthropic SDK path: the API key in .env.local, while under the spend cap. */
+/** The Anthropic SDK path: the owner's key in .env.local, while under the spend cap. */
 export async function anthropicAvailable(
   userId?: string, purpose?: "parse" | "rationale" | "chat" | "dispute",
 ): Promise<boolean> {
@@ -44,7 +45,8 @@ export type ClaudeParsed = z.infer<typeof ParsedSchema>;
 export const TURKISH_STYLE = `Use informal singular "sen" or neutral wording. Never use "siz", "sizin",
 "seçmenizi" or "öneririz". Example: "Bu firmayı öneririm."
 Copy formatted quantities with their exact units ("2.000 koli", "800 kg") and amounts ("37.900 TL")
-as given. Never write "birim" or guess a unit.`;
+as given. Never write "birim" or guess a unit.
+${ALTERNATIVE_WORDING}`;
 
 const PARSE_SYSTEM = `You read short Turkish purchasing requests from a manufacturer's buyer and extract the need.
 Return only structured data, without addressing the buyer or adding a recommendation:
@@ -54,7 +56,8 @@ Return only structured data, without addressing the buyer or adding a recommenda
 - neededBy: the latest acceptable arrival date as YYYY-MM-DD, or null. Resolve relative dates
   ("yarın", "3 gün içinde", "cumaya kadar") against today's date. A date without a year is the
   next such date on or after today.
-Never invent a quantity or date the text does not give.`;
+Never invent a quantity or date the text does not give.
+${ALTERNATIVE_WORDING}`;
 
 export async function parseWithClaude(
   maskedText: string,

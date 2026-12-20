@@ -41,7 +41,11 @@ export async function seedDemo(tx: Database) {
       id: organizationId, slug: organizationId, kind, ...profile, isDemo: true, demoToday: seed.today,
     }).onConflictDoUpdate({ target: t.organization.id, set: profile });
     await tx.insert(t.user).values({ id: userId, email, name: label, emailVerified: true })
-      .onConflictDoNothing({ target: t.user.id });
+      .onConflictDoUpdate({
+        target: t.user.id,
+        // Override the automatic timestamp update so only the display name changes.
+        set: { name: label, updatedAt: t.user.updatedAt },
+      });
     await tx.insert(t.account).values({
       id: userId, userId, accountId: userId, providerId: "credential", password,
     }).onConflictDoUpdate({ target: t.account.id, set: { password } });

@@ -13,7 +13,7 @@ import { useApi } from "@/lib/client";
 const m = {
   account: "Hesabım", team: "Ekip", settings: "Ayarlar", example: "Örnek şirket",
   toSupplier: "Tedarikçi hesabına geç: İnegöl Ambalaj",
-  toBuyer: "Alıcı hesabına geç: Nilüfer Metal Parça A.Ş.",
+  toBuyer: "Alıcı hesabına geç: Nilüfer Tekstil A.Ş.",
   upload: "Verilerini yükle",
   retrySector: "Sektör yüklenemedi. Tekrar dene",
 };

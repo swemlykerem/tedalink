@@ -1,10 +1,34 @@
+import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import seed from "../../../data/dataset.json";
 import { getOverview } from "../queries";
 import { scopeFor, setupTestDatabase } from "../test-db";
+import { database } from "./client";
 import { loadDataset } from "./dataset";
+import { organization, user } from "./schema";
+import { demos, seedDemo } from "./seed";
 
 setupTestDatabase();
+
+it("refreshes both demo names on reseed and preserves the rest of the user", async () => {
+  const db = await database();
+  const demo = demos.find(d => d.id === seed.currentCompanyId)!;
+  const { label, userId, organizationId } = demo;
+  const readUser = () => db.select().from(user).where(eq(user.id, userId));
+  try {
+    demo.label = "Eski Örnek Tekstil";
+    await db.transaction(tx => seedDemo(tx));
+  } finally {
+    demo.label = label;
+  }
+  const [before] = await readUser();
+  expect(before.name).toBe("Eski Örnek Tekstil");
+
+  await db.transaction(tx => seedDemo(tx));
+  const [org] = await db.select().from(organization).where(eq(organization.id, organizationId));
+  expect(org.name).toBe(label);
+  expect(await readUser()).toEqual([{ ...before, name: label }]);
+});
 
 it("preserves supplier roles and portal membership in the buyer snapshot", async () => {
   const { suppliers } = await loadDataset(scopeFor("c1"));

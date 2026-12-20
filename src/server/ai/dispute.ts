@@ -11,6 +11,7 @@ import { anthropicAvailable } from "./claude";
 import { eachlabsAvailable, jsonWithEachlabs } from "./eachlabs";
 import { logAiFailure } from "./log";
 import { maskPersonalData } from "./mask";
+import { ALTERNATIVE_WORDING } from "./text";
 import { ANTHROPIC_MODEL, recordUsage } from "./usage";
 
 const n = (value: number) => new Intl.NumberFormat("tr-TR").format(value);
@@ -52,7 +53,8 @@ identify the delivery using the available order number or date, say what is reco
 what the supplier says is correct, and ask for a
 check and correction. Use only facts from the record and the draft; never invent dates, quantities,
 documents or names. If the draft gives no correct value, ask the buyer to check against the waybill.
-No greeting, no signature, no markdown.`;
+No greeting, no signature, no markdown.
+${ALTERNATIVE_WORDING}`;
 
 let client: Anthropic | null = null;
 

@@ -1,5 +1,5 @@
 // Existing forms refresh their own data locally. Observe completed same-origin API calls
-// without replacing fetch or changing the shared API client and other forms.
+// without replacing fetch or changing the shared API client and other lanes' forms.
 export function affectsNotifications(url: string, location: Pick<Location, "origin" | "pathname">) {
   const { origin, pathname } = new URL(url);
   if (origin !== location.origin) return false;

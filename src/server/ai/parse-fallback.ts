@@ -37,13 +37,13 @@ const MATERIAL_HINTS: Record<string, string[]> = {
   "m-koli": ["koli", "karton", "kutu", "oluklu"],
   "m-strec": ["streç", "strec", "stretch", "film"],
   "m-palet": ["palet"],
-  "m-civata": ["civata", "cıvata", "m8x25", "933"],
-  "m-somun": ["somun", "934"],
-  "m-yag": ["bor yağı", "kesme yağı", "kesme sıvısı", "bor yagi"],
-  "m-tel": ["kaynak teli", "kaynak tel", "sg2"],
+  "m-civata": ["düğme", "civata", "cıvata", "m8x25", "933"],
+  "m-somun": ["fermuar", "somun", "934"],
+  "m-yag": ["yumuşatıcı", "bor yağı", "kesme yağı", "kesme sıvısı", "bor yagi"],
+  "m-tel": ["iplik", "kaynak teli", "kaynak tel", "sg2"],
   "m-rulman": ["rulman", "6205"],
-  "m-kaplama": ["kaplama", "çinko", "nikel", "galvaniz"],
-  "m-isil": ["ısıl", "isil", "islah", "sertleştirme"],
+  "m-kaplama": ["boyama", "boya", "kaplama", "çinko", "nikel", "galvaniz"],
+  "m-isil": ["yıkama", "denim", "ısıl", "isil", "ıslah", "islah", "sertleştirme"],
 };
 
 export function matchMaterial(text: string, materials: Material[]): Material | null {

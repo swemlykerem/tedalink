@@ -1,3 +1,8 @@
+// Recognize the retired name in questions and reject all its inflections in generated answers.
+const retiredStem = ["B", "plan"].join(" ");
+export const retiredPlanName = new RegExp(retiredStem, "i");
+export const ALTERNATIVE_WORDING = `Never write '${retiredStem}ı'; say 'alternatif' or 'alternatif tedarikçi'.`;
+
 // Turkish display formatting for the explanation text (server side, locale-independent dates).
 const MONTHS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
 const money = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 });

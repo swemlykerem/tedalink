@@ -8,6 +8,8 @@ const missingLabels: Record<RecommendResponse["missing"][number], string> = {
 };
 
 export const messages = {
+  placed: "Bu ihtiyaç için alternatif sipariş verildi:",
+  order: (supplier: string, qty: string, id: string) => `${supplier}, ${qty} (${id}).`,
   planCount: (all: number, truePlans: number) =>
     `${all} firma listelendi. ${truePlans ? `${truePlans} firma tarihe ve miktara yetişiyor.` : "Hiçbiri tam yetişmiyor."}`,
   noPlan: "İstediğin miktarı zamanında teslim edeceği kesin olan bir firma yok.",
@@ -22,15 +24,16 @@ export const messages = {
   placeholder: `Örn. ${boxExample}`,
   examples: [
     { label: "Oluklu koli", text: boxExample },
-    { label: "Çinko-nikel kaplama", text: "Gelecek hafta perşembeye 800 kg çinko-nikel kaplama lazım" },
+    { label: "Kumaş boyama", text: "Gelecek hafta perşembeye 800 kg kumaş boyama lazım" },
+    { label: "Metal düğme", text: "23 Aralık'a kadar 30.000 adet metal düğme lazım" },
   ],
   examplesLabel: "Örnekler",
   network: "Ağdaki tedarikçileri de göster",
-  suggest: "B planı bul",
-  loading: "B planı hazırlanıyor…",
+  suggest: "Alternatif bul",
+  loading: "Alternatifler hesaplanıyor…",
   retry: "Tekrar dene",
   loadError: "Malzemeler yüklenemedi.",
-  recommendError: "B planı hazırlanamadı.",
+  recommendError: "Alternatifler hesaplanamadı.",
   understood: "Anladığım ihtiyaç",
   material: "Malzeme",
   choose: "Malzeme seç",

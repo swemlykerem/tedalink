@@ -145,8 +145,8 @@ describe("auth pages", () => {
     expect(html).not.toContain("hesap=s-b");
     expect(html).toContain("A — Üretici");
     const [buyer, supplier] = html.split("</a>");
-    expect(buyer).toContain("Otomotiv yan sanayi · Bursa");
-    expect(supplier).not.toContain("Otomotiv yan sanayi");
+    expect(buyer).toContain("Tekstil · Bursa");
+    expect(supplier).not.toContain("Tekstil");
     expect(html).toContain("İnegöl Ambalaj — Tedarikçi");
     expect(html).toContain(copy.tryBuyer);
     expect(html).toContain(copy.trySupplier);

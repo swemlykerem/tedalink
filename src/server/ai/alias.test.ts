@@ -28,9 +28,9 @@ describe("buildAliases", () => {
   });
 
   it("puts ids back in links and names back in text", () => {
-    const reply = aliases.toNames(`${code} gecikiyor. [B planı](/assistant?materialId=m-koli&excludeSupplierId=${code}) [Aç](/suppliers/${code})`);
+    const reply = aliases.toNames(`${code} gecikiyor. [Alternatif bul](/assistant?materialId=m-koli&excludeSupplierId=${code}) [Aç](/suppliers/${code})`);
     expect(reply).toBe(
-      `${marmara.name} gecikiyor. [B planı](/assistant?materialId=m-koli&excludeSupplierId=${marmara.id}) [Aç](/suppliers/${marmara.id})`,
+      `${marmara.name} gecikiyor. [Alternatif bul](/assistant?materialId=m-koli&excludeSupplierId=${marmara.id}) [Aç](/suppliers/${marmara.id})`,
     );
   });
 

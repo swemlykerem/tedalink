@@ -88,7 +88,7 @@ it("shows the open record to both parties, then removes it from both scores on a
   const text = "Teslimi 19 Kasım’da yaptık. İrsaliyeyi kontrol eder misiniz?";
   const before = await mine();
   expect(before.scoreBasis.find(row => row.orderId === orderId)).toMatchObject({
-    companyName: "Nilüfer Metal Parça A.Ş.", lateDays: 1, dispute: null,
+    companyName: "Nilüfer Tekstil A.Ş.", lateDays: 1, dispute: null,
   });
   expect(before.networkScore).toMatchObject({ score: 96, deliveries: 41 });
   expect((await detail()).companyScore).toMatchObject({ score: 95, deliveries: 25 });

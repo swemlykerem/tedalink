@@ -3,7 +3,7 @@ export const chatMessages = {
   open: "Asistana sor",
   close: "Asistanı kapat",
   title: "Tedalink Asistan",
-  subtitle: "Siparişlerin, tedarikçilerin ve B planı hakkında sor.",
+  subtitle: "Siparişlerini ve tedarikçilerini Tedarik Asistanı'na sor.",
   supplierSubtitle: "Puanın, talepler ve itirazlar hakkında sor.",
   placeholder: "Sorunu yaz…",
   send: "Gönder",

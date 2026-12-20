@@ -2,7 +2,7 @@ import { addDays } from "./dates";
 import type { CertificateKind, IsoDate, Location, Material, ProfileWarning, SupplierCertificate } from "./types";
 
 export const certificateKinds = [
-  "ISO 9001", "ISO 14001", "IATF 16949", "ISO 45001", "FSC", "TSE", "CE", "other",
+  "ISO 9001", "ISO 14001", "GOTS", "ISO 45001", "FSC", "TSE", "CE", "other",
 ] as const satisfies readonly CertificateKind[];
 
 export type TrustProfile = {

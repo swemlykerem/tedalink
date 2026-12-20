@@ -55,7 +55,7 @@ it("delivers one new request to İnegöl and its confirmation to Nilüfer alone"
   const { id } = await result.json();
   expect(await unread()).toMatchObject([{
     id: "request:" + id, href: "/tedarikci/talepler?bildirim=" + id,
-    text: "Nilüfer Metal Parça A.Ş. 2.000 koli talep etti", time: "az önce",
+    text: "Nilüfer Tekstil A.Ş. 2.000 koli talep etti", time: "az önce",
   }]);
   expect(JSON.stringify(await feed(otherSupplier))).not.toContain(id);
   expect(JSON.stringify(await feed(buyer))).not.toContain(id);

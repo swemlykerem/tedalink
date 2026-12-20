@@ -1,15 +1,17 @@
 "use client";
 
 import { SearchX } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { addDays } from "@/domain/dates";
 import { Badge, buttonClass, Card, EmptyState, InfoNote } from "@/components/ui";
 import { compareWithWaiting } from "@/domain/plan-b";
-import type { Baseline, Candidate, IsoDate, Material, Recommendation } from "@/domain/types";
+import type { Baseline, Candidate, IsoDate, Material } from "@/domain/types";
+import { orderHref } from "@/features/deliveries/stages";
 import { OfferCard } from "@/features/store/OfferCard";
 import { freightMinimum } from "@/features/store/messages";
-import type { SupplierListItem } from "@/lib/api-types";
-import { formatDate, formatDays, formatPercent, formatTry } from "@/lib/format";
+import type { RecommendResponse, SupplierListItem } from "@/lib/api-types";
+import { formatDate, formatDays, formatPercent, formatQty, formatTry } from "@/lib/format";
 import { comparisonBars, matchingPlans, savingTry } from "./helpers";
 import { messages as m } from "./messages";
 
@@ -138,7 +140,7 @@ function Comparison({ baseline, best, wait }: { baseline: Baseline; best: Candid
 }
 
 type ResultsProps = {
-  recommendation: Recommendation | null;
+  recommendation: RecommendResponse["recommendation"];
   today: IsoDate;
   material: Material;
   suppliers?: Pick<SupplierListItem, "id" | "companyType" | "certificates">[];
@@ -147,12 +149,22 @@ type ResultsProps = {
 const grid = "grid items-start gap-x-4 gap-y-7 pt-3 md:grid-cols-2 lg:grid-cols-3";
 
 export function Results({ recommendation, today, material, suppliers }: ResultsProps) {
+  const placed = !!recommendation?.planOrders?.length && (
+    <InfoNote>
+      {m.placed} {recommendation.planOrders.map(order => (
+        <Link key={order.orderId} href={orderHref(order.orderId)} className="mr-1 font-medium underline underline-offset-4">
+          {m.order(order.supplierName, formatQty(order.qty, material.unit), order.orderId)}
+        </Link>
+      ))}
+    </InfoNote>
+  );
   const stock = recommendation && recommendation.stockCoverDays !== null && (
     <InfoNote>{m.stock(formatDays(recommendation.stockCoverDays), formatDate(recommendation.downtimeFrom))}</InfoNote>
   );
   if (!recommendation?.candidates.length) {
     return (
       <Card>
+        {placed}
         {stock}
         <EmptyState icon={<SearchX size={36} />} title={m.noCandidates} text={m.tryAgain}
           action={<a href="#ihtiyac" className={buttonClass("secondary")}>{m.edit}</a>} />
@@ -185,6 +197,7 @@ export function Results({ recommendation, today, material, suppliers }: ResultsP
 
   return (
     <>
+      {placed}
       {stock}
       {baseline && comparison && <Comparison baseline={baseline} best={comparison.alternative} wait={comparison.wait} />}
       {rationale && (

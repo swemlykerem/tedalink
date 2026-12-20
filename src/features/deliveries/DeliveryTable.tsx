@@ -9,14 +9,14 @@ import { SupplierLink } from "@/features/suppliers/SupplierLink";
 import type { DeliveryRow, DeliveryStatus } from "@/lib/api-types";
 import { formatDate, formatQty } from "@/lib/format";
 import { currentDeliveries, deliveryWarning } from "./filters";
-import { messages as m, stageCopy, statuses } from "./messages";
+import { messages as m, stageCopy, statuses, supplyLabels } from "./messages";
 import { OrderDetail } from "./OrderDetail";
 import { timeline, type TrackedOrder } from "./stages";
 import { StageLabel, useTracking } from "./Tracking";
 
-export function StatusBadge({ status }: { status: DeliveryStatus }) {
+export function StatusBadge({ status, supplyStatus }: { status: DeliveryStatus; supplyStatus?: DeliveryRow["supplyStatus"] }) {
   const { label, variant } = statuses[status];
-  return <Badge variant={variant}>{label}</Badge>;
+  return <Badge variant={variant}>{supplyStatus ? supplyLabels[supplyStatus] : label}</Badge>;
 }
 
 function OrderDate({ date }: { date: string | null }) {
@@ -37,7 +37,9 @@ const columns: Column<DeliveryRow>[] = [
   { key: "promisedDeliveryDate", header: m.promised, render: (row) => <OrderDate date={row.promisedDeliveryDate} /> },
   { key: "dispatchDate", header: m.dispatch, render: (row) => <OrderDate date={row.dispatchDate} /> },
   { key: "deliveryDate", header: m.delivery, render: (row) => <OrderDate date={row.deliveryDate} /> },
-  { key: "status", header: m.status, render: (row) => <StatusBadge status={row.status} /> },
+  { key: "status", header: m.status, render: (row) => (
+    <StatusBadge status={row.status} supplyStatus={row.deliveryDate ? undefined : row.supplyStatus} />
+  ) },
   { key: "lateDays", header: m.delay, align: "right" },
   {
     key: "issues", header: m.issues, align: "center",
@@ -106,7 +108,8 @@ export function TrackedDeliveryTable({ rows, emptyText = m.empty, tracking, empt
       {rows.length || !emptyState
         ? <DataTable columns={withStage} rows={rows} rowKey={row => row.orderId} emptyText={emptyText} />
         : emptyState}
-      {detail && <OrderDetail order={detail} onClose={closeDetail} reload={reload} />}
+      {detail && <OrderDetail order={detail} onClose={closeDetail} reload={reload}
+        supplyStatus={rows.find(row => row.orderId === detail.orderId)?.supplyStatus} />}
     </>
   );
 }

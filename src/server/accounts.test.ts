@@ -104,7 +104,7 @@ describe("accounts", () => {
   it("lists public demo accounts and returns a signed session on the demo date", async () => {
     const list = (await (await accounts()).json()).accounts;
     expect(list).toEqual([
-      { account: "buyer", label: "Nilüfer Metal Parça A.Ş.", kind: "buyer" },
+      { account: "buyer", label: "Nilüfer Tekstil A.Ş.", kind: "buyer" },
       { account: "s-inegol-ambalaj", label: "İnegöl Ambalaj", kind: "supplier" },
     ]);
     for (const account of ["s-gebze-oluklu", "c2", "c1"]) {

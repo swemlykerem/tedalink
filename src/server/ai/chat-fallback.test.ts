@@ -23,9 +23,9 @@ describe("chatByRules", () => {
     expect(tool.ordersNeedingAttention.map(row => row.orderId)).toEqual(risks.map(row => row.orderId));
     const reply = await buyer("Dikkat isteyen siparişlerim neler?");
     expect(reply).toContain("Bugün " + risks.length + " sipariş seni bekliyor");
-    expect(reply.match(/\[B planı\]/g)).toHaveLength(risks.length);
+    expect(reply.match(/\[Alternatif bul\]/g)).toHaveLength(risks.length);
     expect(reply).toContain("Marmara Koli");
-    expect(reply).toMatch(/\[B planı\]\(\/assistant\?materialId=m-koli/);
+    expect(reply).toMatch(/\[Alternatif bul\]\(\/assistant\?materialId=m-koli/);
   });
 
   it("runs Plan B for a complete need and excludes the named supplier", async () => {
@@ -34,8 +34,9 @@ describe("chatByRules", () => {
     expect(reply).toContain("excludeSupplierId=s-marmara-koli");
   });
 
-  it("asks for what a Plan B question misses", async () => {
-    const reply = await buyer("koli lazım, B planı bul");
+  it.each(["alternatif bul", "B planı bul"])("asks for missing details without echoing the question: %s", async question => {
+    const reply = await buyer(`koli için ${question}`);
+    expect(reply).not.toMatch(/b plan/i);
     expect(reply).toContain("miktarı, tarihi");
     expect(reply).toContain("[Tedarik Asistanı](/assistant)");
   });

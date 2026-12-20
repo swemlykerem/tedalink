@@ -19,7 +19,7 @@ export const flagLabels: Record<CandidateFlag, string> = {
 
 /** One plain sentence per warning, shown when the buyer opens the warning row. */
 export const flagHints: Record<CandidateFlag, string> = {
-  "needs-approval": "Yeni tedarikçi için müşterinin parça onayı (PPAP) gerekir; bu süre teslimata eklenir.",
+  "needs-approval": "Yeni tedarikçi için müşteri onayı gerekir. Onay süresi teslimata eklenir.",
   "price-unknown": "Bu tedarikçinin fiyatını bilmiyoruz; karşılaştırmak için teklif iste.",
   "capacity-unconfirmed": "Tedarikçi bu hafta bu miktarı gönderebileceğini henüz onaylamadı.",
   "capacity-insufficient": "Tedarikçinin bildirdiği haftalık kapasite istenen miktardan az.",
@@ -66,7 +66,7 @@ export const messages = {
   missing: "Malzeme bulunamadı",
   missingText: "Listeden başka bir malzeme seç.",
   back: "Malzemelere dön",
-  approval: "Bu malzemede tedarikçi değişikliği müşteri onayı (PPAP) gerektirir; onaysız teklifler ayrıca işaretlenir.",
+  approval: "Bu malzemede tedarikçi değişikliği için müşteri onayı gerekir. Onaysız teklifler ayrıca işaretlenir.",
   quantity: "Miktar",
   positiveQuantity: "Sıfırdan büyük bir miktar gir.",
   date: "Teslim tarihi",

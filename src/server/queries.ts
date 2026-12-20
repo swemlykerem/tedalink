@@ -11,7 +11,7 @@ import { messages as risk } from "@/features/risk/messages";
 import { formatDate, formatDays, formatQty } from "@/lib/format";
 import type {
   BuyerRequestsResponse, DeliveriesResponse, DeliveryRow, DeliveryStatus, MaterialsResponse, OverviewResponse,
-  OrderRisk, PortalResponse, ProductionResponse, SettingsResponse, StockResponse, SupplierDetailResponse, SuppliersResponse,
+  OrderRisk, PlanOrder, PortalResponse, ProductionResponse, SettingsResponse, StockResponse, SupplierDetailResponse, SuppliersResponse,
 } from "@/lib/api-types";
 
 /** Weeks a supplier can declare capacity for, from the next dispatch week. */
@@ -112,7 +112,18 @@ function buyerOrders(data: Dataset) {
 }
 
 export function getDeliveries(data: Dataset): DeliveriesResponse {
-  return { today: data.today, rows: deliveryRows(data, buyerOrders(data)) };
+  const orders = buyerOrders(data);
+  const rows = deliveryRows(data, orders);
+  const coverage = planCoverage(data);
+  for (const [index, row] of rows.entries()) {
+    if (row.deliveryDate) continue;
+    const { declined, neededBy } = orderReplies(data, orders[index]);
+    if (!declined) continue;
+    const { materialId, qty, supplierId } = row;
+    const plan = coverage({ materialId, qty, neededBy, excludeSupplierId: supplierId });
+    row.supplyStatus = plan.covered ? "covered" : "declined";
+  }
+  return { today: data.today, rows };
 }
 
 // The same buyer route and vehicle must price both a replacement and the wait.
@@ -154,25 +165,76 @@ export function waitingForecast(
   return { expectedArrival, shortage: capacity.some(c => c.weekStart === week && c.availableQty < qty) };
 }
 
+function replacementDeadline(today: IsoDate, promised: IsoDate) {
+  return [addDays(promised, 1), addDays(today, 3)].sort()[1];
+}
+
+function orderReplies(data: Dataset, order: PurchaseOrder) {
+  const { materialId, qty, promisedDeliveryDate, supplierId } = order;
+  const neededBy = replacementDeadline(data.today, promisedDeliveryDate);
+  const replies = answersForNeed(data, { materialId, qty, neededBy });
+  const answer = replies.get(supplierId);
+  const original = answer ?? answersForNeed(data, { materialId, qty, neededBy: promisedDeliveryDate }).get(supplierId);
+  return { neededBy, replies, answer, declined: original?.status === "declined", partial: original && isPartial(original) };
+}
+
+// A later reply can supersede an offer, but cannot undo an order.
+function placedPlans(data: Dataset) {
+  const placed = data.availabilityRequests.filter((r: AvailabilityRequest & ReplyDetails):
+    r is AvailabilityRequest & { orderId: string; confirmedQty: number; expectedArrival: IsoDate } =>
+    r.companyId === data.currentCompanyId && r.status === "confirmed" && !!r.orderId && !!r.confirmedQty && !!r.expectedArrival);
+  const deliveries = new Map(data.deliveries.map(d => [d.orderId, d.deliveryDate]));
+  return ({ materialId, qty, neededBy, excludeSupplierId }: OrderRisk["prefill"]) => placed
+    .filter(r => r.materialId === materialId && r.qty === qty && r.neededBy === neededBy && r.supplierId !== excludeSupplierId)
+    .map(r => {
+      const deliveryDate = deliveries.get(r.orderId);
+      const order: PlanOrder = {
+        orderId: r.orderId, supplierName: findSupplier(data, r.supplierId).name,
+        qty: r.confirmedQty, expectedArrival: r.expectedArrival, ...(deliveryDate && { deliveryDate }),
+      };
+      return { supplierId: r.supplierId, order };
+    });
+}
+
+export function plansForRequest(data: Dataset, need: OrderRisk["prefill"]) {
+  // Requests store the replacement supplier only. Match the original buyer order as well.
+  const matches = data.orders.some(order => order.companyId === data.currentCompanyId &&
+    order.supplierId === need.excludeSupplierId && order.materialId === need.materialId && order.qty === need.qty &&
+    replacementDeadline(data.today, order.promisedDeliveryDate) === need.neededBy &&
+    !data.deliveries.some(d => d.orderId === order.id && d.deliveryDate));
+  return matches ? placedPlans(data)(need).map(({ order }) => order) : [];
+}
+
+function planCoverage(data: Dataset) {
+  const stock = new Map(data.stock.map(s => [s.materialId, s]));
+  const uses = materialUse(data);
+  const plans = placedPlans(data);
+  return (need: OrderRisk["prefill"]) => {
+    const forecast = stockForecast({
+      stock: stock.get(need.materialId), today: data.today, neededBy: need.neededBy, use: uses.get(need.materialId),
+    });
+    const replacements = plans(need);
+    const coveredQty = replacements.reduce((sum, { order }) => sum + order.qty, 0);
+    const latest = replacements.map(({ order }) => order.deliveryDate ?? order.expectedArrival).sort().at(-1);
+    const fullArrival = coveredQty >= need.qty ? latest : undefined;
+    return { ...forecast, replacements, coveredQty, fullArrival, covered: !!fullArrival && fullArrival <= forecast.stopDate };
+  };
+}
+
 function forecastOrders(data: Dataset, orders: PurchaseOrder[]) {
   const materials = new Map(data.materials.map(m => [m.id, m]));
   const suppliers = new Map(data.suppliers.map(s => [s.id, s]));
   const history = Map.groupBy(orders, o => o.supplierId);
   return (order: PurchaseOrder) => {
     const { supplierId, materialId, qty, promisedDeliveryDate } = order;
-    const neededBy = [addDays(promisedDeliveryDate, 1), addDays(data.today, 3)].sort()[1];
-    const replies = answersForNeed(data, { materialId, qty, neededBy });
-    const answer = replies.get(supplierId);
-    const original = answer ?? answersForNeed(data, { materialId, qty, neededBy: promisedDeliveryDate }).get(supplierId);
+    const { neededBy, replies, answer, declined, partial } = orderReplies(data, order);
     const confirmed = (answer?.confirmedQty ?? 0) >= qty ? answer : undefined;
     const { leadTime } = estimateShipment(
       data, suppliers.get(supplierId)!, materials.get(materialId)!, qty, history.get(supplierId)!, confirmed?.confirmedDispatchDate,
     );
     return {
       neededBy, ...waitingForecast(data, supplierId, materialId, qty, leadTime, promisedDeliveryDate),
-      declined: original?.status === "declined",
-      partial: original && isPartial(original),
-      replies,
+      declined, partial, replies,
     };
   };
 }
@@ -254,13 +316,9 @@ export function getOverview(data: Dataset, aiAvailable = false): OverviewRespons
   const start = addDays(today, -89);
   const recent = rows.filter(row => row.deliveryDate && row.deliveryDate >= start && row.deliveryDate <= today);
   const forecast = forecastOrders(data, orders);
-  const stock = new Map(data.stock.map(s => [s.materialId, s]));
+  const coverage = planCoverage(data);
   const company = currentCompany(data);
   const risks: OrderRisk[] = [];
-  const placed = data.availabilityRequests.filter((r: AvailabilityRequest & ReplyDetails):
-    r is AvailabilityRequest & { orderId: string; confirmedQty: number; expectedArrival: IsoDate } =>
-    r.companyId === data.currentCompanyId && !!r.orderId && !!r.confirmedQty && !!r.expectedArrival);
-  const uses = materialUse(data);
   const found: { alert: OverviewResponse["alerts"][number]; blocked: boolean }[] = [];
   let atRiskValueTry = 0;
   let openOrders = 0;
@@ -273,38 +331,32 @@ export function getOverview(data: Dataset, aiAvailable = false): OverviewRespons
     const { neededBy, expectedArrival, shortage, declined, partial, replies } = forecast(orders[index]);
     const prefill = { materialId, qty, neededBy, excludeSupplierId: supplierId };
     const details = { orderId, supplierId, supplierName, materialId, materialName, unit, qty, promisedDeliveryDate, status, prefill };
-    const level = stock.get(materialId);
-    const { coverDays: cover, stopDate: stop, source } = stockForecast({
-      stock: level, today, neededBy, use: uses.get(materialId),
-    });
+    const { coverDays: cover, stopDate: stop, source, replacements, coveredQty, fullArrival, covered } = coverage(prefill);
     // Detect a missed promise even during the replacement grace period.
     // Price waiting against the exact deadline passed to the assistant.
     const gap = daysBetween(cover === null ? promisedDeliveryDate : stop, expectedArrival);
     if (gap > 0 || shortage || declined || partial || row.lateDays) {
-      const expectedDelayDays = Math.max(0, daysBetween(stop, expectedArrival));
-      const reason = declined ? risk.declined : partial ? risk.partial : shortage ? risk.shortage :
+      const expectedDelayDays = Math.max(0, daysBetween(stop, fullArrival ?? expectedArrival));
+      const cost = expectedDelayDays * company.downtimeCostPerDayTry;
+      const partialPlan = coveredQty > 0 && coveredQty < qty;
+      const reason = declined ? risk.declined(supplierName) :
+        partial ? risk.partial(supplierName) : shortage ? risk.shortage(supplierName) :
         cover !== null && gap > 0 ? risk.gap(formatDays(cover), formatDays(gap)) :
         row.lateDays ? risk.late(formatDays(row.lateDays)) : risk.forecast(formatDays(gap));
-      // A later reply can supersede an offer, but cannot undo an order.
       replies.delete(supplierId);
-      const replacements = placed.filter(r => r.materialId === materialId && r.qty === qty &&
-        r.neededBy === neededBy && r.supplierId !== supplierId);
-      const planOrders = replacements.map(r => {
-        replies.delete(r.supplierId);
-        return {
-          orderId: r.orderId, supplierName: findSupplier(data, r.supplierId).name,
-          qty: r.confirmedQty, expectedArrival: r.expectedArrival,
-        };
+      const planOrders = replacements.map(({ supplierId, order }) => {
+        replies.delete(supplierId);
+        return order;
       });
-      const purchases = planOrders.map(order =>
-        `B planı siparişi verildi: ${order.supplierName}, ${formatQty(order.qty, unit)}.`);
+      const purchases = planOrders.map(order => risk.placed(order.supplierName, formatQty(order.qty, unit)));
       const alternatives = Array.from(replies.values(), reply =>
         `${findSupplier(data, reply.supplierId).name} ${answerText(reply, unit)}`);
       risks.push({
         ...(planOrders.length && { planOrders }),
-        ...details, reason: [...purchases, reason, ...alternatives].join(" "), expectedArrival,
+        ...(covered && { covered }),
+        ...details, reason: [reason, ...purchases, ...alternatives].join(" "), expectedArrival: fullArrival ?? expectedArrival,
         stockCoverDays: cover, downtimeFrom: stop, source, expectedDelayDays,
-        expectedDowntimeCostTry: expectedDelayDays * company.downtimeCostPerDayTry,
+        expectedDowntimeCostTry: partialPlan ? Math.round(cost * (qty - coveredQty) / qty) : cost,
       });
     }
 
@@ -314,8 +366,9 @@ export function getOverview(data: Dataset, aiAvailable = false): OverviewRespons
       lateOpenOrders++;
       reasons.push(risk.late(formatDays(row.lateDays)));
     }
-    if (shortage) reasons.push(risk.shortage);
-    if (declined) reasons.push(risk.declined);
+    if (covered) continue;
+    if (declined) reasons.unshift(risk.declined(supplierName));
+    if (shortage) reasons.push(risk.shortage(supplierName));
     if (!reasons.length) continue;
     atRiskValueTry += qty * orders[index].unitPriceTry;
     found.push({

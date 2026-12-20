@@ -13,7 +13,7 @@ import { claudeAvailable, parseWithClaude, rationaleWithClaude } from "./claude"
 import { logAiFailure } from "./log";
 import { maskPersonalData } from "./mask";
 import { parseRequestByRules } from "./parse-fallback";
-import { formatDateTr, formatPercentTr, formatTryTr } from "./text";
+import { formatDateTr, formatPercentTr, formatTryTr, retiredPlanName } from "./text";
 
 export async function interpretRequest(
   text: string,
@@ -144,7 +144,7 @@ export async function explainRecommendation(
   if (!unit) return { rationale: templateRationale(rec, today), aiUsed: false };
   const text = await rationaleWithClaude(factsForModel(rec, today, unit), endUser);
   if (!text) return { rationale: templateRationale(rec, today), aiUsed: false };
-  if (rejectedTone.test(text.toLocaleLowerCase("tr-TR"))) {
+  if (retiredPlanName.test(text) || rejectedTone.test(text.toLocaleLowerCase("tr-TR"))) {
     console.warn("[ai] rationale rejected: tone");
     return { rationale: templateRationale(rec, today), aiUsed: false };
   }

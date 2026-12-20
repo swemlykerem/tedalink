@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { FactoryArt, RequestArt, TruckArt } from "@/components/art";
 import { Button, buttonClass, Spinner } from "@/components/ui";
 import { compareWithWaiting } from "@/domain/plan-b";
+import { orderHref } from "@/features/deliveries/stages";
 import { RetryNote } from "@/features/overview/ApiContent";
 import { assistantHref } from "@/features/overview/overview";
 import { messages as risk } from "@/features/risk/messages";
@@ -46,35 +47,48 @@ function PlanSummary({ alert }: { alert: OrderRisk }) {
 }
 
 function riskAction(alert: OrderRisk | undefined, hasOrders: boolean) {
-  if (alert?.planOrders?.length) return { label: m.trackOrder, href: "/deliveries" };
+  if (alert?.planOrders?.length) return { label: m.trackOrder, href: orderHref(alert.planOrders[0].orderId) };
   if (alert) return { label: m.planLink, href: assistantHref(alert.prefill) };
   if (hasOrders) return { label: m.allOrders, href: "/deliveries" };
   return { label: risk.import, href: "/ice-aktar" };
 }
 
+function PlacedOrders({ risk }: { risk: OrderRisk }) {
+  return risk.planOrders?.map(order => (
+    <p key={order.orderId} className="mt-2 font-medium text-ink">
+      <Link href={orderHref(order.orderId)} className="hover:underline">
+        {m.planPlaced(order.supplierName, formatQty(order.qty, risk.unit),
+          formatDate(order.deliveryDate ?? order.expectedArrival).slice(0, -5), !!order.deliveryDate)}
+      </Link>
+    </p>
+  ));
+}
+
 export function Banner({ risks, total, hasOrders }: { risks: OrderRisk[]; total: number | null; hasOrders: boolean }) {
-  const alert = risks[0];
+  const covered = risks.filter(row => row.covered);
+  const alert = risks.find(row => !row.covered);
   const [index, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const slides = [
     {
       eyebrow: risk.title,
-      title: alert ? risk.headline(risks.length) : hasOrders ? m.noAlerts : risk.noOrders,
-      text: alert ? (
+      title: alert ? risk.headline(risks.length - covered.length) : hasOrders ? m.noAlerts : risk.noOrders,
+      text: risks.length ? (
         <>
           {total !== null && <p className="mb-3 text-lg font-medium text-ink tabular-nums">
             {total === 0 ? risk.noDowntime : risk.total(formatTry(total))}
           </p>}
-          <p>{alert.supplierName} · {alert.materialName} · {formatQty(alert.qty, alert.unit)} · {formatDate(alert.prefill.neededBy)}</p>
-          {alert.planOrders?.length ? alert.planOrders.map(order => (
-            <p key={order.orderId} className="mt-2 font-medium text-ink">
-              {m.planPlaced(order.supplierName, formatQty(order.qty, alert.unit), formatDate(order.expectedArrival).slice(0, -5))}
-            </p>
-          )) : total === null ? alert.reason : <PlanSummary key={alert.orderId} alert={alert} />}
+          {alert && <>
+            <p>{alert.supplierName} · {alert.materialName} · {formatQty(alert.qty, alert.unit)} · {formatDate(alert.prefill.neededBy)}</p>
+            {alert.planOrders?.length ? <PlacedOrders risk={alert} />
+              : total === null ? alert.reason : <PlanSummary key={alert.orderId} alert={alert} />}
+          </>}
+          {covered.length > 0 && <p className="mt-3">{m.coveredCount(covered.length)}</p>}
+          {covered.map(row => <PlacedOrders key={row.orderId} risk={row} />)}
         </>
       ) : hasOrders ? m.noAlertsText : risk.importText,
-      ...riskAction(alert, hasOrders),
+      ...riskAction(alert ?? covered[0], hasOrders),
       accent: !!alert,
       Art: TruckArt,
     },

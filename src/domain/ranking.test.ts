@@ -5,7 +5,7 @@ import type { Company, LeadTimeEstimate, Material, RecommendationRequest } from 
 const today = "2026-12-20";
 const material: Material = {
   id: "m1",
-  name: "Cıvata",
+  name: "Metal düğme 17 mm",
   category: "fasteners",
   unit: "adet",
   unitWeightKg: 0.05,

@@ -3,10 +3,11 @@ import { assistantName } from "@/features/assistant/messages";
 export const messages = {
   greeting: "İyi çalışmalar",
   overviewError: "Sipariş özeti yüklenemedi.",
-  plan: "B planı bul",
-  planLink: "B planını gör",
-  planPlaced: (supplier: string, qty: string, date: string) =>
-    `B planı siparişi verildi · ${supplier} · ${qty} · teslim ${date}`,
+  plan: "Alternatif bul",
+  planLink: "Alternatifi gör",
+  planPlaced: (supplier: string, qty: string, date: string, delivered: boolean) =>
+    `Alternatif sipariş verildi · ${supplier} · ${qty} · ${delivered ? "teslim edildi" : "teslim"} ${date}`,
+  coveredCount: (count: number) => `${count} sipariş alternatif siparişle karşılandı`,
   trackOrder: "Siparişi izle",
   materials: "Malzemeler",
   late: "Geciken siparişler",
@@ -21,9 +22,9 @@ export const messages = {
   best: (name: string, rate: string, total: string) => `${name} ile ${rate} zamanında, ${total}.`,
   quote: "Teklif gerekli",
   noPlan: "Bu ihtiyaç için alternatif bulunamadı.",
-  planError: "B planı yüklenemedi.",
+  planError: "Alternatifler yüklenemedi.",
   assistant: assistantName,
-  assistantTitle: "Cümleni yaz, B planını gör",
+  assistantTitle: "Cümleni yaz, alternatifi gör",
   assistantText: "Malzemeyi, miktarı ve tarihi yaz. Süreyi ve toplam maliyeti karşılaştır.",
   compareTitle: "Malzemeyi tedarikçiler arasında karşılaştır",
   compareText: "Fiyatı, teslim süresini ve müsaitliği bir arada gör.",

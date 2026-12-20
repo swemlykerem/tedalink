@@ -1,5 +1,5 @@
 // Calendar-date helpers on 'YYYY-MM-DD' strings. UTC arithmetic, so no time zone or DST
-// can shift a day.
+// can shift a day. Shared by every lane; owned by the lead.
 import type { IsoDate } from "./types";
 
 const DAY_MS = 86_400_000;

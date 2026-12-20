@@ -1,10 +1,53 @@
 import { expect, it } from "vitest";
 import type { Dataset } from "@/domain/types";
-import { getOverview, getStock } from "@/server/queries";
+import { getDeliveries, getOverview, getStock, plansForRequest } from "@/server/queries";
 import { buildRecommendation, recommend } from "@/server/recommend";
 import seed from "../../../data/dataset.json";
 
 const dataset = () => structuredClone(seed) as Dataset;
+
+it("scales partial cover, sums placed quantities and uses actual receipts against the stock deadline", () => {
+  const data = dataset();
+  const risk = () => getOverview(data).risks.find(row => row.orderId === "po-41")!;
+  const first = {
+    ...data.availabilityRequests[0], id: "first", supplierId: "s-inegol-ambalaj", status: "confirmed" as const,
+    orderId: "SP-1", confirmedQty: 1250, expectedArrival: "2026-12-21",
+  };
+  data.availabilityRequests.push(first);
+  data.companies.find(c => c.id === data.currentCompanyId)!.downtimeCostPerDayTry = 240003;
+  expect(risk().covered).toBeFalsy();
+  expect(risk().expectedDowntimeCostTry).toBe(540007);
+  expect(getOverview(data).kpis.atRiskValueTry).toBe(151403);
+  const second = { ...first, id: "second", supplierId: "s-sakarya-karton", orderId: "SP-2",
+    confirmedQty: 750, expectedArrival: "2026-12-23" };
+  data.availabilityRequests.push(second);
+  expect(risk()).toMatchObject({ covered: true, expectedArrival: "2026-12-23", expectedDowntimeCostTry: 0 });
+  data.stock.push({ materialId: first.materialId, onHandQty: 1, dailyUseQty: 1, updatedAt: data.today });
+  expect(risk().covered).toBeFalsy();
+  expect(risk()).toMatchObject({ downtimeFrom: "2026-12-21", expectedDelayDays: 2 });
+  expect(getDeliveries(data).rows.find(r => r.orderId === "po-41")?.supplyStatus).toBe("declined");
+  data.deliveries.push({ orderId: second.orderId, deliveryDate: data.today });
+  expect(risk()).toMatchObject({ covered: true, expectedArrival: "2026-12-21", expectedDelayDays: 0 });
+  expect(getDeliveries(data).rows.find(r => r.orderId === "po-41")?.supplyStatus).toBe("covered");
+});
+
+it("only shows placed orders for the same buyer, original supplier and need", () => {
+  const data = dataset();
+  const need = getOverview(data).risks[0].prefill;
+  const placed = {
+    ...data.availabilityRequests[0], id: "first", supplierId: "s-inegol-ambalaj", status: "confirmed" as const,
+    orderId: "SP-1", confirmedQty: 2000, expectedArrival: "2026-12-22",
+  };
+  data.availabilityRequests.push(placed);
+  expect(plansForRequest(data, need)).toHaveLength(1);
+  for (const change of [{ qty: 1500 }, { neededBy: "2026-12-24" }, { materialId: "m-civata" },
+    { excludeSupplierId: "s-sakarya-karton" }]) {
+    expect(plansForRequest(data, { ...need, ...change })).toEqual([]);
+  }
+  placed.companyId = "c2";
+  expect(plansForRequest(data, need)).toEqual([]);
+  expect(getOverview(data).risks[0].covered).toBeFalsy();
+});
 
 it("uses the same non-flat schedule for stock, risk, waiting and replacement costs", async () => {
   const data = dataset();

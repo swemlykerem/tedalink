@@ -15,7 +15,7 @@ const sections = [
         <p>{assistantName}, aradığın malzemeyi sunan tedarikçilerden değiştirmek istediğin firmayı çıkarır. Kalanları üç gruba ayırır.</p>
         <ol className="list-decimal space-y-1 pl-5">
           <li>Önce onayı tam olan veya onay gerektirmeyen, kapasite eksiği bilinmeyenler gelir.</li>
-          <li>Ardından müşteri onayı gerekenler gelir. Üretim parçalarında, kaplama ve ısıl işlemde tedarikçiyi değiştirmeden önce parça onayını (PPAP) kontrol et.</li>
+          <li>Ardından müşteri onayı gerekenler gelir. Düğme, fermuar, kumaş boyama veya denim yıkama için tedarikçi değiştirmeden önce müşteri onayını kontrol et.</li>
           <li>Kapasitesi yetersiz olanlar en sonda yer alır.</li>
         </ol>
         <p className="rounded-lg bg-paper p-4 font-medium text-ink">
@@ -26,7 +26,7 @@ const sections = [
         <p>Haftalık kapasite beyanı sevk sözü değildir. Tedarikçi istediğin miktarı teyit ederse teslim tahmini için bildirdiği sevk tarihini, geçmiş sevk gecikmelerini ve taşıma süresini kullanırız.</p>
       </>
     ),
-    href: "/assistant", action: "B planı bul",
+    href: "/assistant", action: "Alternatif bul",
   },
   {
     id: "puan",

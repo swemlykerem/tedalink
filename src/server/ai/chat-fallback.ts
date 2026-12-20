@@ -7,7 +7,7 @@ import type { ChatRole } from "@/lib/api-types";
 import { lookupBuyerRequests, lookupMyPortal, lookupOverview, lookupPlanB, lookupSuppliers } from "./chat-tools";
 import { normalizeTr, parseRequestByRules } from "./parse-fallback";
 import { mentionedTroubleSupplier } from "../recommend";
-import { formatDateTr } from "./text";
+import { formatDateTr, retiredPlanName } from "./text";
 
 const has = (text: string, ...words: string[]) => words.some((word) => text.includes(word));
 const numberTr = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
@@ -32,7 +32,7 @@ export async function chatByRules(
 
 async function buyerAnswer(data: Dataset, question: string, text: string): Promise<string> {
   const parsed = parseRequestByRules(question, data.materials, data.today);
-  const wantsPlanB = has(text, "b plan", "yetiştir", "alternatif", "kim gönder", "lazım", "gerek");
+  const wantsPlanB = retiredPlanName.test(text) || has(text, "yetiştir", "alternatif", "kim gönder", "lazım", "gerek");
   if (wantsPlanB || (parsed.materialId && parsed.qty !== null)) {
     if (!parsed.materialId || parsed.qty === null || parsed.neededBy === null) {
       const missing = [
@@ -40,7 +40,7 @@ async function buyerAnswer(data: Dataset, question: string, text: string): Promi
         parsed.qty === null && "miktarı",
         parsed.neededBy === null && "tarihi",
       ].filter(Boolean);
-      return `B planı için ${missing.join(", ")} da yazar mısın? Örnek: “23 Aralık'a kadar 2.000 koli”. ` +
+      return `Alternatif bulabilmem için ${missing.join(", ")} yazar mısın? Örnek: “23 Aralık'a kadar 2.000 koli”. ` +
         `İstersen [${assistantName}](/assistant) sayfasından da arayabilirsin.`;
     }
     const excludeSupplierId = mentionedTroubleSupplier(data, question, parsed.materialId) ?? null;
@@ -80,12 +80,12 @@ async function buyerAnswer(data: Dataset, question: string, text: string): Promi
     const overview = lookupOverview(data);
     if (overview.ordersNeedingAttention.length === 0) return "Şu an dikkat isteyen bir sipariş yok.";
     const lines = overview.ordersNeedingAttention.map(
-      (o) => `- ${o.supplierName} · ${n(o.qty)} ${o.unit} ${o.material} · ${formatDateTr(o.promised)}. ${o.reason} [B planı](${o.planBLink})`,
+      (o) => `- ${o.supplierName} · ${n(o.qty)} ${o.unit} ${o.material} · ${formatDateTr(o.promised)}. ${o.reason} [Alternatif bul](${o.planBLink})`,
     );
     return `${risk.headline(overview.attentionCount)}.\n${lines.join("\n")}`;
   }
 
-  return `Merhaba! Siparişlerin, tedarikçilerin ve B planı hakkında soru sorabilirsin. ${BUYER_HELP}`;
+  return `Merhaba! Siparişlerin, tedarikçilerin ve alternatifler hakkında soru sorabilirsin. ${BUYER_HELP}`;
 }
 
 function supplierAnswer(data: Dataset, supplierId: string, text: string): string {

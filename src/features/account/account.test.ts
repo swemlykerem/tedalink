@@ -45,7 +45,7 @@ it("shows public links and restricts example account switching to example compan
   signIn("admin", "supplier", true);
   const supplier = renderToStaticMarkup(createElement(AccountMenu));
   expect(supplier).toContain('href="/demo/gecis?hesap=buyer"');
-  expect(supplier).toContain("Alıcı hesabına geç: Nilüfer Metal Parça A.Ş.");
+  expect(supplier).toContain("Alıcı hesabına geç: Nilüfer Tekstil A.Ş.");
   signIn("admin", "supplier");
   expect(renderToStaticMarkup(createElement(AccountMenu))).not.toContain("/demo/gecis");
 });
@@ -65,12 +65,12 @@ it("shows the reset confirmation entry only to managers of example companies", (
   vi.mocked(useApi).mockReturnValue({
     loading: false, error: null, reload: vi.fn(),
     data: {
-      company: { name: "Üretici A", sector: "Otomotiv yan sanayi", location: { city: "Bursa" }, downtimeCostPerDayTry: 100 },
+      company: { name: "Üretici A", sector: "Tekstil", location: { city: "Bursa" }, downtimeCostPerDayTry: 100 },
       aiAvailable: false, aiSpentUsd: 0, aiCapUsd: 10, networkMinBuyers: 3,
     },
   });
   const render = () => renderToStaticMarkup(createElement(SettingsPage));
-  expect(render()).toMatch(/Üretici A<span[^>]*>Otomotiv yan sanayi<\/span>/);
+  expect(render()).toMatch(/Üretici A<span[^>]*>Tekstil<\/span>/);
   expect(render()).not.toContain("Örnek verileri yeniden yükle");
   signIn("owner", "buyer", true);
   expect(render()).toContain("Örnek verileri yeniden yükle");

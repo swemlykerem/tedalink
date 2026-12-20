@@ -31,14 +31,14 @@ describe("Nilüfer buyer home", () => {
       row.expectedDelayDays, row.expectedDowntimeCostTry, row.reason,
     ])).toEqual([
       ["po-41", "Marmara Koli", "m-koli", 2000, "2026-12-22", "2026-12-23", "2026-12-29",
-        "2026-12-23", null, 6, 1440000, "Tedarikçi müsaitlik talebini reddetti."],
-      ["po-238", "Yivkent Bağlantı", "m-civata", 30000, "2026-12-18", "2026-12-23", "2026-12-23",
+        "2026-12-23", null, 6, 1440000, "Marmara Koli müsaitlik talebini reddetti."],
+      ["po-238", "Yivkent Aksesuar", "m-civata", 30000, "2026-12-18", "2026-12-23", "2026-12-23",
         "2026-12-21", 1, 2, 480000, "Stok 1 gün yeter, teslimat stok bittikten 2 gün sonra bekleniyor."],
-      ["po-288", "Kıvrılım Sanayi Malzemeleri", "m-yag", 350, "2026-12-18", "2026-12-23", "2026-12-23",
+      ["po-288", "Kıvrılım Tekstil Malzemeleri", "m-yag", 350, "2026-12-18", "2026-12-23", "2026-12-23",
         "2026-12-26", 6, 0, 0, "Teslimat 2 gün gecikti."],
-      ["po-361", "Bursa Kaplama", "m-kaplama", 500, "2026-12-19", "2026-12-23", "2026-12-22",
+      ["po-361", "Bursa Boyahane", "m-kaplama", 500, "2026-12-19", "2026-12-23", "2026-12-22",
         "2026-12-23", null, 0, 0, "Teslimat 1 gün gecikti."],
-      ["po-259", "Yivkent Bağlantı", "m-somun", 25000, "2026-12-22", "2026-12-23", "2026-12-23",
+      ["po-259", "Yivkent Aksesuar", "m-somun", 25000, "2026-12-22", "2026-12-23", "2026-12-23",
         "2026-12-23", null, 0, 0, "Teslimatın 1 gün gecikmesi bekleniyor."],
     ]);
     expect(formatDays(risks[0].expectedDelayDays)).toBe("6 gün");
@@ -48,7 +48,10 @@ describe("Nilüfer buyer home", () => {
 
   it("keeps İnegöl's buyer score and the December 23 box plan", () => {
     const { items } = getSuppliers(demoBuyer);
-    expect(items.find(s => s.id === "s-inegol-ambalaj")?.companyScore).toMatchObject({ score: 95, deliveries: 25 });
+    expect(items.find(s => s.id === "s-inegol-ambalaj")).toMatchObject({
+      companyScore: { score: 95, deliveries: 25 },
+      networkScore: { score: 96, distinctBuyers: 3, deliveries: 41 },
+    });
     const { candidates } = buildRecommendation(demoBuyer, {
       materialId: "m-koli", qty: 2000, neededBy: "2026-12-23", includeNetwork: true,
       excludeSupplierId: "s-marmara-koli",
@@ -104,12 +107,16 @@ function expectOnTime(rows: PurchaseOrder[], rate: number) {
 }
 
 describe("seed integrity", () => {
+  it("keeps legacy buyer and material names out of all dataset strings", () => {
+    expect(JSON.stringify(json).match(/Metal Parça|Civata|Çinko|Otomotiv yan sanayi/g)).toBeNull();
+  });
+
   it("uses the demo buyer, calendar and catalog", () => {
     expect(today).toBe("2026-12-20");
     expect(data.currentCompanyId).toBe("c1");
     expect([...company.keys()].sort()).toEqual(["c1", "c2", "c3", "c4"]);
     expect(company.get("c1")).toEqual({
-      id: "c1", name: "Nilüfer Metal Parça A.Ş.", sector: "Otomotiv yan sanayi",
+      id: "c1", name: "Nilüfer Tekstil A.Ş.", sector: "Tekstil",
       location: { city: "Bursa", lat: 40.1885, lon: 29.061 }, downtimeCostPerDayTry: 240000,
     });
     expect(["c2", "c3", "c4"].map(id => company.get(id)?.location.city))
@@ -277,7 +284,7 @@ describe("demo account coverage", () => {
     }
   });
 
-  it("shows network scores for the main packaging and coating alternatives", () => {
+  it("shows network scores for the main packaging and dyeing alternatives", () => {
     const { items } = getSuppliers(demoBuyer);
     for (const id of ["s-inegol-ambalaj", "s-sakarya-karton", "s-izmit-yuzey", "s-erginova-yuzey"]) {
       const { networkScore } = items.find(item => item.id === id)!;
@@ -435,8 +442,8 @@ describe("2,000 boxes by December 23", () => {
   });
 });
 
-describe("coating approval", () => {
-  it("has an approved primary and backup, a c4-only coater and another network option", () => {
+describe("fabric dyeing approval", () => {
+  it("has an approved primary and backup, a c4-only dyehouse and another network option", () => {
     const coating = orders.filter(o => o.materialId === "m-kaplama");
     const own = coating.filter(o => o.companyId === "c1");
     expect(new Set(own.map(o => o.supplierId))).toEqual(new Set(["s-bursa-kaplama", "s-izmit-yuzey"]));

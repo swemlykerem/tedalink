@@ -1,4 +1,4 @@
-// The HTTP contract between route handlers (src/app/api) and pages.
+// The HTTP contract between route handlers (src/app/api) and pages. Owned by the lead.
 // Every error response is { error: string } with a Turkish message and status 400 or 404.
 import type { MaterialUse, StockForecast } from "@/domain/production";
 import type {
@@ -46,6 +46,8 @@ export interface DeliveryRow {
   dispatchDate: IsoDate | null;
   deliveryDate: IsoDate | null;
   status: DeliveryStatus;
+  /** Buyer-facing label only. Delivery filters still use status. */
+  supplyStatus?: "declined" | "covered";
   /** Days past the promised delivery date (arrived late, or still open and late); 0 otherwise. */
   lateDays: number;
   /** Ordered, waybill, accepted and invoiced quantities disagree. */
@@ -90,8 +92,17 @@ export interface OverviewResponse {
   aiAvailable: boolean;
 }
 
+export interface PlanOrder {
+  orderId: string;
+  supplierName: string;
+  qty: number;
+  expectedArrival: IsoDate;
+  deliveryDate?: IsoDate;
+}
+
 export type OrderRisk = OverviewResponse["alerts"][number] & {
-  planOrders?: Array<{ orderId: string; supplierName: string; qty: number; expectedArrival: IsoDate }>;
+  planOrders?: PlanOrder[];
+  covered?: boolean;
   source?: StockForecast["source"];
   expectedArrival: IsoDate;
   stockCoverDays: number | null;
@@ -239,7 +250,7 @@ export interface RecommendResponse {
   /** Fields still unknown; when not empty, recommendation is null and the page asks for them. */
   missing: Array<"material" | "qty" | "neededBy">;
   material: Material | null;
-  recommendation: Recommendation | null;
+  recommendation: (Recommendation & { planOrders?: PlanOrder[] }) | null;
 }
 
 /** GET /api/availability-requests — the current company's requests, newest first. */

@@ -4,13 +4,15 @@ import { X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { useMember } from "@/features/session/SessionProvider";
+import type { DeliveryRow } from "@/lib/api-types";
 import { formatDate, formatQty } from "@/lib/format";
-import { messages, stageCopy as m } from "./messages";
+import { messages, stageCopy as m, supplyLabels } from "./messages";
 import type { TrackedOrder } from "./stages";
 import { StageActions, Timeline } from "./Tracking";
 
-export function OrderDetail({ order, onClose, reload }: {
+export function OrderDetail({ order, onClose, reload, supplyStatus }: {
   order: TrackedOrder;
+  supplyStatus?: DeliveryRow["supplyStatus"];
   onClose: () => void;
   reload: () => void;
 }) {
@@ -33,6 +35,7 @@ export function OrderDetail({ order, onClose, reload }: {
       </div>
       <p className="mt-4 font-display text-xl">{order.supplierName}</p>
       <p className="mt-1">{order.materialName} · {formatQty(order.qty, order.unit)}</p>
+      {supplyStatus && !(receipt ?? order).deliveryDate && <p className="mt-1 font-medium">{supplyLabels[supplyStatus]}</p>}
       <p className="mt-1 text-xs text-muted">{messages.promised} · {formatDate(order.promisedDeliveryDate)}</p>
       <div className="my-5 border-t border-line pt-5">
         <Timeline history={(receipt ?? order).history} />

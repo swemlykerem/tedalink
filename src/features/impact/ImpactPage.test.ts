@@ -29,14 +29,14 @@ it("renders the quarter, formatted metrics, accessible monthly totals and a link
   for (const text of [
     "Bu çeyrekte önlenen tahmini duruş:", "1.440.000 TL", "Nasıl hesaplandı?", "3 / 2", "5,5 saat",
     "%80", "Önceki çeyrekte %75", "Düzeltilen teslimatlar", "Ara 2026 · 1.440.000 TL", "Tem 2026 · 0 TL",
-    "Son B planların", "20 Ara 2026", "Oluklu koli", "İnegöl Ambalaj", "2.000 koli", "Kısmi onay",
+    "Son alternatif siparişlerin", "20 Ara 2026", "Oluklu koli", "İnegöl Ambalaj", "2.000 koli", "Kısmi onay",
     'href="#talep-abc"', 'id="talep-abc"', "21 Ara 2026", "1.500.000 TL", "60.000 TL",
   ]) expect(html).toContain(text);
 });
 
 it("offers a next step with no plans, and handles loading, retry and stale data during errors", () => {
   const html = render(empty);
-  expect(html).toContain("Henüz onaylanan B planın yok");
+  expect(html).toContain("Henüz alternatif siparişin yok");
   expect(html).toContain('href="/assistant"');
   expect(html).not.toContain("%0");
   expect(render(null)).toContain("Yükleniyor");

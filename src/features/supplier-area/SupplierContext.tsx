@@ -6,7 +6,7 @@ import { useMember } from "@/features/session/SessionProvider";
 import type { PortalResponse } from "@/lib/api-types";
 import { useApi } from "@/lib/client";
 
-// Kept for the older landing page components.
+// Kept for the old landing page until the landing lane replaces it.
 export const DEFAULT_SUPPLIER = "s-inegol-ambalaj";
 
 type SupplierArea = {

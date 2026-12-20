@@ -50,5 +50,5 @@ export const messages = {
   enterStock: "Stok gir",
   covered: (date: string) => `Stok ${date} tarihine kadar yetiyor`,
   stops: (date: string) => `Hat durur: ${date}`,
-  planB: "B planı bul",
+  planB: "Alternatif bul",
 };

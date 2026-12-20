@@ -137,7 +137,7 @@ export function SiteFooter() {
         <div className="space-y-3">
           <Wordmark />
           <p className="max-w-xs text-[13px]/5 text-muted">
-            Tedarik riskini erken gör, B planını saniyeler içinde bul.
+            Tedarik riskini erken gör, alternatifini saniyeler içinde bul.
           </p>
         </div>
         {footerColumns.map((column) => (

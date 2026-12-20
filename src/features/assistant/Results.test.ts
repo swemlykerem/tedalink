@@ -26,27 +26,29 @@ async function demoPlan(materialId: string, qty: number, excludeSupplierId: stri
   return { html, plan, facts: factsForModel(plan, data.today) };
 }
 
-it("keeps the coating shortlist, explanation and anonymised model facts honest", async () => {
+it("keeps the dyeing shortlist, explanation and anonymised model facts honest", async () => {
   const data = structuredClone(seed) as Dataset;
   const result = await recommend(data, { materialId: "m-kaplama", qty: 800, neededBy: "2026-12-24" });
   const plan = result.recommendation!;
   const html = render(plan);
   expect(plan.aiUsed).toBe(false);
   expect(plan.candidates[0]).toMatchObject({
-    supplierName: "İzmit Yüzey", approval: "approved", freight: { vehicleType: "van", costTry: 7250 },
+    supplierName: "İzmit Boya Terbiye", approval: "approved", freight: { vehicleType: "van", costTry: 7250 },
   });
-  expect(html).toContain("Öneri: İzmit Yüzey");
+  expect(html).toContain("Öneri: İzmit Boya Terbiye");
+  expect(html).toContain("Reaktif boyama");
+  expect(html).not.toContain("cinko-nikel");
   expect(html).toContain("Müşteri onayı gerekir");
   expect(html).toContain("kamyonet");
   const facts = factsForModel(plan, data.today);
   expect(facts).not.toContain(plan.candidates[0].supplierName);
   expect(facts).toContain("tarih ve miktar uygun görünüyor");
-  expect(plan.rationale).toContain("İzmit Yüzey");
+  expect(plan.rationale).toContain("İzmit Boya Terbiye");
   expect(plan.rationale).toContain("%87");
   expect(plan.rationale).toContain("64.002 TL");
 });
 
-it("withholds the recommendation if even the fastest coating shop cannot make the date", async () => {
+it("withholds the recommendation if even the fastest dyehouse cannot make the date", async () => {
   const data = structuredClone(seed) as Dataset;
   const result = await recommend(data, { materialId: "m-kaplama", qty: 800, neededBy: data.today });
   const plan = result.recommendation!;
@@ -54,7 +56,7 @@ it("withholds the recommendation if even the fastest coating shop cannot make th
   expect(html).toContain("Hiçbiri tam yetişmiyor");
   expect(html).toContain(plan.candidates[0].supplierName + " ile miktarı ve tarihi teyit et");
   expect(html.match(/En iyi seçenek/g)).toHaveLength(1);
-  expect(html).not.toMatch(/Öneri:|Önerilen|gerçek B planı/);
+  expect(html).not.toMatch(/Öneri:|Önerilen|gerçek alternatif/);
   expect(factsForModel(plan, data.today)).toContain("Tedarikçi önerme");
   expect(plan.rationale).toContain("Hiçbir firma tarih ve miktarı birlikte karşılamıyor");
 });
@@ -117,11 +119,13 @@ it("explains historical overruns when the supplier confirms dispatch", () => {
   expect(html).toContain("Onaylanan sevk tarihini (21 Ara 2026) ve 3 sevkteki gecikmeleri esas aldık.");
 });
 
-it("shows the bolt supplier as an alternative and advises waiting in both explanations", async () => {
+it("shows the button supplier as an alternative and advises waiting in both explanations", async () => {
   const { html, plan, facts } = await demoPlan("m-civata", 30000, "s-yivkent");
-  expect(html).toContain("Yivkent Bağlantı beklenirse 480.000 TL, en iyi alternatif 841.800 TL");
+  expect(html).toContain("Yivkent Aksesuar beklenirse 480.000 TL, en iyi alternatif 841.800 TL");
   expect(html).toContain("Alternatifler");
-  expect(html).toContain("Sıkıyiv Metal");
+  expect(html).toContain("Sıkıyiv Düğme");
+  expect(html).toContain("Düğme presi");
+  expect(html).not.toContain("soguk-dovme");
   expect(html).not.toMatch(/Önerilen|olası kazancın|≈ -|Öneri:/);
   for (const explanation of [plan.rationale, facts]) {
     expect(explanation).toContain("Beklemek daha ucuz");
@@ -139,7 +143,7 @@ it("prefills a sentence from search and immediately shows the pending request", 
   const prefill = parsePrefill(new URLSearchParams({ text }));
   const html = renderToStaticMarkup(createElement(Assistant, { prefill }));
   expect(html).toContain(`>${text}</textarea>`);
-  expect(html).toContain("B planı hazırlanıyor");
+  expect(html).toContain("Alternatifler hesaplanıyor");
   expect(html).not.toContain("Anladığım ihtiyaç");
 });
 

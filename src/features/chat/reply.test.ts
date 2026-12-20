@@ -13,7 +13,7 @@ describe("parseReply", () => {
   });
 
   it("renders emphasis, line breaks, bullets and local links as safe React nodes", () => {
-    const text = "Bugün\n**İki sipariş**\n- **Koli** [B planı](/assistant)\n* <img src=x> *a*\n[**Aç**](/\\outside.test)";
+    const text = "Bugün\n**İki sipariş**\n- **Koli** [Alternatif bul](/assistant)\n* <img src=x> *a*\n[**Aç**](/\\outside.test)";
     const html = renderToStaticMarkup(createElement(Reply, { text, onNavigate: () => {} }));
     expect(html).toContain("Bugün\n<strong>İki sipariş</strong>");
     expect(html).toContain("<strong>Koli</strong>");
@@ -24,9 +24,9 @@ describe("parseReply", () => {
   });
 
   it("turns in-app links into link parts", () => {
-    expect(parseReply("Bak: [B planı](/assistant?qty=2000) hemen.")).toEqual([
+    expect(parseReply("Bak: [Alternatif bul](/assistant?qty=2000) hemen.")).toEqual([
       { kind: "text", text: "Bak: " },
-      { kind: "link", label: "B planı", href: "/assistant?qty=2000" },
+      { kind: "link", label: "Alternatif bul", href: "/assistant?qty=2000" },
       { kind: "text", text: " hemen." },
     ]);
   });

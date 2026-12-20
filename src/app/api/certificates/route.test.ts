@@ -16,7 +16,7 @@ const certificate = {
   validFrom: "2026-01-01", expiresOn: "2028-12-31", documentUrl: "https://belge.example/1234",
 };
 const profile = {
-  sectors: "Otomotiv", contactName: "İpek Çınarlı", contactRole: "Kalite müdürü",
+  sectors: "Tekstil", contactName: "İpek Çınarlı", contactRole: "Kalite müdürü",
   capacity: "Haftada 800 koli", openToVisits: false, about: "Kutu üretiyoruz.",
 };
 const edit = { action: "profile", employeeRange: "20-49", foundedYear: 2001, profile };

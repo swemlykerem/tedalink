@@ -13,7 +13,8 @@ import type { RecommendRequestBody, RecommendResponse } from "@/lib/api-types";
 import { explainRecommendation, interpretRequest, templateRationale } from "./ai";
 import { normalizeTr } from "./ai/parse-fallback";
 import {
-  answersForNeed, answerText, buyerTerms, currentCompany, dispatchWeek, estimateShipment, scoredDeliveries, waitingForecast,
+  answersForNeed, answerText, buyerTerms, currentCompany, dispatchWeek, estimateShipment, plansForRequest,
+  scoredDeliveries, waitingForecast,
 } from "./queries";
 
 export class ValidationError extends Error {}
@@ -176,5 +177,8 @@ export async function recommend(data: Dataset, body: RecommendRequestBody, userI
   const note = built.stockCoverDays !== null && built.stockSource
     ? risk.estimateWithSource(risk[built.stockSource]) : risk.estimateNote;
   const rationale = built.candidates.length ? `${explained.rationale} ${note}` : explained.rationale;
-  return { ...response, recommendation: { ...built, ...explained, rationale } };
+  const planOrders = body.excludeSupplierId ? plansForRequest(data, {
+    materialId: material.id, qty, neededBy, excludeSupplierId: body.excludeSupplierId,
+  }) : [];
+  return { ...response, recommendation: { ...built, ...explained, rationale, ...(planOrders.length && { planOrders }) } };
 }

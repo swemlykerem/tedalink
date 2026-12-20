@@ -1,5 +1,5 @@
 // Model parameters. Each value says where it comes from: a cited source, the brief, or an
-// ASSUMPTION to be calibrated with real data (carrier quotes, pilot history).
+// ASSUMPTION to be calibrated with real data (carrier quotes, pilot history). See docs/brief.md.
 
 export const scoringConfig = {
   /** Weights of the 0..100 display score (brief §4; the team may change them). */
@@ -35,7 +35,7 @@ export const leadTimeConfig = {
 } as const;
 
 export const freightConfig = {
-  // Istanbul European side, 2026-12-15 (halktv.com.tr).
+  // Istanbul European side, 2026-12-15 (halktv.com.tr, docs/research.md).
   dieselTryPerLitre: 85.9,
   // ASSUMPTIONS, owner brief 2026-12-20. Fixed TRY/day includes depreciation,
   // insurance, kasko, inspection and parking. Wear covers tyres and maintenance.

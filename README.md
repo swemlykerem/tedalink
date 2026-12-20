@@ -3,11 +3,14 @@
 **Canlı demo:** https://tedalink.vercel.app (giriş sayfasındaki "Örnek hesapla dene" ile şifresiz girilir)
 
 Orta ölçekli üreticiler için tedarikçi portalı. Tedarikçileri şirketin kendi teslimat
-kayıtlarından ölçer; bir tedarikçi geciktiğinde saniyeler içinde B planı önerir: hangi
+kayıtlarından ölçer; bir tedarikçi geciktiğinde saniyeler içinde alternatif tedarikçi önerir: hangi
 tedarikçiden şimdi sipariş verilmeli, malzeme ne zaman gelir (aralıkla), toplam maliyet ne
 olur ve kaç liralık hat duruşu önlenir.
 
-> Tedarikçin geciktiğinde saatlerce telefon yerine, saniyeler içinde B planı.
+> Tedarikçin geciktiğinde saatlerce telefon yerine, saniyeler içinde alternatif tedarikçi.
+
+Demodaki örnek alıcı Bursa'da bir tekstil üreticisidir (Nilüfer Tekstil A.Ş.); ürün sektörden
+bağımsızdır. İlk pilot hedefimiz otomotiv yan sanayi.
 
 ## Neler var
 
@@ -23,9 +26,9 @@ olur ve kaç liralık hat duruşu önlenir.
 - **Talepten teslime:** tedarikçi talebi fiyatıyla onaylar, alıcı tek tıkla sipariş verir;
   tedarikçi aşamaları (üretimde, kalite kontrol, paketlendi, yolda) günceller, alıcı teslim
   alır. Her adım bildirim olarak düşer.
-- **Kazanım ekranı:** onaylanan B planlarıyla önlenen tahmini duruş, yanıt süresi ve
+- **Kazanım ekranı:** verilen alternatif siparişlerle önlenen tahmini duruş, yanıt süresi ve
   zamanında teslim oranı.
-- **Sertifikalar ve güven:** tedarikçi ISO 9001, IATF 16949, FSC gibi sertifikalarını ve
+- **Sertifikalar ve güven:** tedarikçi ISO 9001, GOTS, FSC gibi sertifikalarını ve
   firma profilini ekler; alıcı geçerlilik ve doğrulama durumunu görür.
 - ERP'den (CSV/XLSX) geçmiş teslimat içe aktarma.
 

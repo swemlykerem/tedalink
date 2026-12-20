@@ -89,7 +89,7 @@ const tracking = (cookie: string) => read<{ orders: TrackedOrder[] }>(track(api(
 
 async function risk() {
   const home = await read<OverviewResponse>(overview(api("/api/overview", buyer)));
-  expect(home.company.name).toBe("Nilüfer Metal Parça A.Ş.");
+  expect(home.company.name).toBe("Nilüfer Tekstil A.Ş.");
   expect(home.today).toBe(today);
   const row = home.risks.find(r => r.supplierId === hero.excludeSupplierId && r.qty === need.qty)!;
   expect(row.prefill).toEqual(hero);
@@ -175,7 +175,7 @@ async function ask(via: "basket" | "immediate") {
   expect(incoming.today).toBe(today);
   expect(mostUrgent(incoming.requests)).toMatchObject({ id: latest.id, exampleBuyer: true });
   const { home, requests } = supplierPages(incoming);
-  expect(home).toContain("Nilüfer Metal Parça A.Ş. 2.000 koli");
+  expect(home).toContain("Nilüfer Tekstil A.Ş. 2.000 koli");
   expect(requests).toContain('value="2000"');
   expect(requests).toContain("Birim fiyat (TL / koli)");
   expect(requests).toContain('value="18,20"');
@@ -265,7 +265,7 @@ it("shows a partial answer and searches for the missing quantity", async () => {
     qty: 1250, unitPriceTry: 17.4, promisedDispatchDate: "2026-12-22", promisedDeliveryDate: "2026-12-23",
   });
   const partialRisk = await risk();
-  expect(partialRisk.reason).toContain("B planı siparişi verildi: İnegöl Ambalaj, 1.250 koli");
+  expect(partialRisk.reason).toContain("Alternatif sipariş verildi: İnegöl Ambalaj, 1.250 koli");
   expect(partialRisk.planOrders).toMatchObject([{ orderId, qty: 1250, expectedArrival: "2026-12-23" }]);
   expect(buyerPage(await mine())).toContain("Kalan 750 koli için ara");
 }, 20000);
@@ -326,9 +326,11 @@ it("converts one priced reply exactly once, tracks both parties and scores only 
   expect(linked).toContain(`/deliveries?siparis=${orderId}`);
   expect(linked).not.toContain("Siparişi ver");
   const riskItem = await risk();
-  expect(riskItem.reason).toContain("B planı siparişi verildi: İnegöl Ambalaj, 2.000 koli");
+  expect(riskItem.reason).toContain("Alternatif sipariş verildi: İnegöl Ambalaj, 2.000 koli");
   expect(riskItem.planOrders).toEqual([{ orderId, supplierName: "İnegöl Ambalaj", qty: 2000, expectedArrival: "2026-12-22" }]);
-  expect(riskItem.expectedDowntimeCostTry).toBe(1440000);
+  expect(riskItem).toMatchObject({ covered: true, expectedDowntimeCostTry: 0 });
+  const { risks } = await read<OverviewResponse>(overview(api("/api/overview", buyer)));
+  expect(risks.reduce((sum, row) => sum + row.expectedDowntimeCostTry, 0)).toBe(480000);
   expect((await snapshot()).orders.filter(o => o.id === orderId)).toEqual([expect.objectContaining({
     supplierId, companyId: "c1", qty: 2000, unitPriceTry: 17.4, orderDate: today,
     promisedDispatchDate: "2026-12-21", promisedDeliveryDate: "2026-12-22",
@@ -384,11 +386,13 @@ it("walks both example accounts from the box risk through receipt, dispute, impa
     selectDeliveries((await deliveryList(buyer)).rows, filter, "");
   const { counts } = await deliveriesFor("all");
   const before = await results();
+  expect(before.avoidedTry).toBe(1008000);
   const id = await ask("immediate");
   expect((await feed(supplier))[0]).toMatchObject({ id: "request:" + id });
   await read(answer(id, full));
   expect((await feed(buyer))[0]).toMatchObject({ id: "confirmed:" + id });
   const confirmed = await results();
+  expect(confirmed.avoidedTry).toBe(2448000);
   expect(confirmed.recent[0]).toMatchObject({ id, confirmedQty: 2000, avoidedTry: 1440000 });
   const { orderId } = await read<{ orderId: string }>(order(id));
   const preparing = await deliveriesFor("preparing");
@@ -396,7 +400,7 @@ it("walks both example accounts from the box risk through receipt, dispute, impa
   expect(preparing.rows.some(row => row.orderId === orderId)).toBe(true);
   const href = "/tedarikci/siparisler?siparis=" + orderId;
   expect((await feed(supplier))[0]).toMatchObject({
-    kind: "order", href, text: "Nilüfer Metal Parça A.Ş. sipariş verdi: 2.000 koli", time: "az önce",
+    kind: "order", href, text: "Nilüfer Tekstil A.Ş. sipariş verdi: 2.000 koli", time: "az önce",
   });
   const note = "plaka 16 ABC 123";
   for (let step = 1; step <= 4; step++) {
@@ -429,7 +433,7 @@ it("walks both example accounts from the box risk through receipt, dispute, impa
     expect(unrelated).not.toContain(note);
   }
   expect((await companyScore()).deliveries).toBe(26);
-  expect((await inbox()).networkScore.deliveries).toBe(42);
+  expect((await inbox()).networkScore).toMatchObject({ score: 96, distinctBuyers: 3, deliveries: 42 });
 
   const { id: disputeId } = await read<{ id: string }>(openDispute(api("/api/disputes", supplier, {
     orderId: "po-65", text: "Teslim tarihini kontrol eder misiniz?",

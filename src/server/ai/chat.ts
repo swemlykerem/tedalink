@@ -16,6 +16,7 @@ import {
 import { anthropicAvailable, TURKISH_STYLE } from "./claude";
 import { logAiFailure } from "./log";
 import { maskPersonalData } from "./mask";
+import { retiredPlanName } from "./text";
 import { ANTHROPIC_MODEL, recordUsage } from "./usage";
 
 /** Tool rounds per question: enough for a lookup and a follow-up, bounded for cost. */
@@ -46,7 +47,7 @@ Rules:
 - Links: write [label](/path) with a path from the tools or the page list below. Nothing else.
 - For numeric tool fields, pair qty with the material's unit, group thousands with dots and
   show Try amounts in TL. Dates as "23 Ara 2026", percentages as "%85".
-- Stay on supply topics: orders, deliveries, suppliers, scores, Plan B, how the portal works.
+- Stay on supply topics: orders, deliveries, suppliers, scores, alternatives, how the portal works.
   Politely decline anything else.
 
 How the portal works:
@@ -54,10 +55,10 @@ How the portal works:
   20% quantity accuracy, 20% quality acceptance. Few records are pulled toward a neutral start.
   The network score needs deliveries from at least 3 different buyers, otherwise it is hidden.
   A supplier can dispute a wrong record.
-- Plan B ranks alternative suppliers by expected total cost = material + freight + expected
+- ${assistantName} ranks alternative suppliers by expected total cost = material + freight + expected
   line downtime (expected delay days x the company's daily downtime cost). Suppliers needing
-  customer approval (PPAP) and those with too little capacity rank lower.
-  Explain Plan B in at most three sentences. Start with the recommended supplier, give the main
+  customer approval and those with too little capacity rank lower.
+  Explain the alternatives in at most three sentences. Start with the recommended supplier, give the main
   reason and the cost of waiting if known. Do not repeat every number.
   Follow the plan_b summary. When it advises waiting, recommend asking the current supplier for
   an early or partial shipment and do not recommend switching. If the summary says delivery
@@ -102,7 +103,7 @@ function buyerTools(data: Dataset, aliases: Aliases) {
     betaZodTool({
       name: "overview",
       description:
-        "Today's date, the company's KPIs (on-time rate, open and late orders, value at risk) and the open orders that need attention, each with a Plan B link.",
+        "Today's date, the company's KPIs (on-time rate, open and late orders, value at risk) and the open orders that need attention, each with a link to alternative suppliers.",
       inputSchema: z.object({}),
       run: async () => asResult(lookupOverview(data), aliases),
     }),
@@ -236,7 +237,7 @@ export async function chatWithClaude(
       .join("\n")
       .trim();
     // A run that stopped mid-lookup (cap reached) has no answer to show.
-    if (!text || last.stop_reason === "tool_use") return null;
+    if (!text || last.stop_reason === "tool_use" || retiredPlanName.test(text)) return null;
     return aliases.toNames(text);
   } catch (error) {
     logAiFailure("chat", error);

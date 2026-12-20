@@ -1,32 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { Material } from "@/domain/types";
 import { messages } from "@/features/assistant/messages";
+import seed from "../../../data/dataset.json";
 import { matchMaterial, parseNeededBy, parseQuantity, parseRequestByRules } from "./parse-fallback";
 
-const material = (id: string, name: string, category: Material["category"]): Material => ({
-  id,
-  name,
-  category,
-  unit: "adet",
-  unitWeightKg: 1,
-  unitVolumeDm3: 1,
-  requiresApproval: false,
-});
-
-const materials: Material[] = [
-  material("m-koli", "Oluklu koli 40x30x30 (5 kat)", "packaging"),
-  material("m-tel", "Kaynak teli SG2 1,0 mm", "consumables"),
-  material("m-kaplama", "Çinko-nikel kaplama (fason)", "coating"),
-  material("m-isil", "Islah ısıl işlemi (fason)", "heat-treatment"),
-];
+const materials = seed.materials as Material[];
 
 const TODAY = "2026-12-20";
 
 describe("parseRequestByRules", () => {
-  it("fills both examples offline, counting next Thursday from the next Monday (Mon–Sun weeks)", () => {
+  it("fills all examples offline, counting next Thursday from the next Monday (Mon–Sun weeks)", () => {
     expect(messages.examples.map(({ text }) => parseRequestByRules(text, materials, TODAY))).toMatchObject([
       { materialId: "m-koli", qty: 2000, neededBy: "2026-12-23" },
       { materialId: "m-kaplama", qty: 800, neededBy: "2026-12-24" },
+      { materialId: "m-civata", qty: 30000, neededBy: "2026-12-23" },
     ]);
     expect(parseNeededBy("Gelecek hafta perşembe", "2026-12-21")).toBe("2026-12-31");
   });
@@ -53,21 +40,29 @@ describe("parseRequestByRules", () => {
     });
   });
 
-  it("matches materials by hint words with Turkish letters", () => {
+  it.each([
+    ["DÜĞME", "m-civata"], ["fermuar", "m-somun"], ["yumuşatıcı", "m-yag"], ["İPLİK", "m-tel"],
+    ["boyama", "m-kaplama"], ["boya", "m-kaplama"], ["yıkama", "m-isil"], ["denim", "m-isil"],
+  ])("matches the textile hint %s", (text, id) => {
+    expect(matchMaterial(text, materials)?.id).toBe(id);
+  });
+
+  it("still matches legacy hints with Turkish letters", () => {
     expect(matchMaterial("ÇİNKO kaplama lazım", materials)?.id).toBe("m-kaplama");
     expect(matchMaterial("ısıl işlem yaptıracağız", materials)?.id).toBe("m-isil");
+    expect(matchMaterial("ıslah", materials)?.id).toBe("m-isil");
     expect(matchMaterial("[telefon] numarasından aradılar", materials)).toBeNull();
   });
 
   it("reads quantities", () => {
     expect(parseQuantity("2 bin koli")).toBe(2000);
-    expect(parseQuantity("1,5 ton kaplama")).toBe(1500);
-    expect(parseQuantity("12.500 adet civata")).toBe(12500);
+    expect(parseQuantity("1,5 ton kumaş boyama")).toBe(1500);
+    expect(parseQuantity("12.500 adet düğme")).toBe(12500);
     expect(parseQuantity("350 kg")).toBe(350);
     expect(parseQuantity(
       "23 Aralık'a kadar 2.000 oluklu koli lazım, ana tedarikçi bu hafta gönderemiyor",
     )).toBe(2000);
-    expect(parseQuantity("Gelecek hafta perşembeye 800 kg çinko-nikel kaplama lazım")).toBe(800);
+    expect(parseQuantity("Gelecek hafta perşembeye 800 kg kumaş boyama lazım")).toBe(800);
     expect(parseQuantity("2.000 oluklu koli 24/12/2026")).toBe(2000);
     expect(parseQuantity("12/01/2027 2.000 koli")).toBe(2000);
     expect(parseQuantity("2027 koli 5 ocak")).toBe(2027);

@@ -1,4 +1,5 @@
 import type { BadgeVariant } from "@/components/ui";
+import { messages as risk } from "@/features/risk/messages";
 import type { DeliveryStatus } from "@/lib/api-types";
 import type { Stage } from "./stages";
 
@@ -35,6 +36,11 @@ export const stageCopy = {
   close: "Kapat",
   details: "Sipariş detayı",
   loading: "Aşamalar yükleniyor",
+};
+
+export const supplyLabels = {
+  declined: "Tedarikçi gönderemiyor",
+  covered: risk.planCovered,
 };
 
 export const statuses = {

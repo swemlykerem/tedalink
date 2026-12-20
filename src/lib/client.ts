@@ -1,5 +1,5 @@
 "use client";
-// Browser-side calls to the app's own API. Pages use these, never fetch().
+// Browser-side calls to the app's own API. Owned by the lead; pages use these, never fetch().
 import { useCallback, useEffect, useState } from "react";
 import type { ApiError } from "./api-types";
 

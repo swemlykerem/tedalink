@@ -39,6 +39,7 @@ afterEach(() => {
 });
 
 function checkRequest(request: Record<string, unknown>) {
+  expect(request.system).toContain("Never write 'B planı'; say 'alternatif' or 'alternatif tedarikçi'.");
   expect(request).toMatchObject({
     model: "claude-haiku-5-5", max_tokens: 4000, output_config: { effort: "low" },
   });
@@ -62,6 +63,7 @@ describe("Plan B explanations from Claude", () => {
     "T1 firmasını seçmenizi öneririm.",
     "T1 firmasını öneririz.",
     "T1 için 2000 birim uygun.",
+    "T1 uygun. B PLANIYLA teslimat zamanında yapılabilir.",
     "T1 uygun. Teslim olasılığı %93. Siz karar verin.",
   ])("falls back and logs only a tone warning for %s", async rationale => {
     const plan = await boxPlan();
@@ -147,6 +149,14 @@ describe("direct Claude requests", () => {
       ["dispute", scopeFor(supplierId).userId], ["chat", buyer.userId],
     ]);
     for (const row of rows) expect(row).toMatchObject({ cacheReadTokens: 3, cacheWriteTokens: 4 });
+  });
+
+  it("uses the rule-based chat reply when the model uses the retired name", async () => {
+    toolRunner.mockReturnValueOnce([{ ...reply, content: [{ type: "text", text: "B planını gör." }] }]);
+    const response = await chat(api("/api/chat", await login("buyer"), { role: input.role, turns: input.turns }));
+    const body = await response.json();
+    expect(body).toMatchObject({ aiUsed: false, reply: expect.stringContaining("[Alternatif bul](/assistant?") });
+    expect(body.reply).not.toMatch(/b plan/i);
   });
 
   it("falls back for refusals, missing output or a trailing assistant message", async () => {

@@ -41,11 +41,11 @@ describe("public landing page", () => {
     }
   });
 
-  it("introduces automotive suppliers and gives buyers concrete examples", () => {
+  it("speaks to mid-sized manufacturers across sectors", () => {
     const html = render();
-    expect(html).toContain("Otomotiv yan sanayi için tedarik riski yönetimi.");
+    expect(html).toContain("Orta ölçekli üreticiler için tedarik riski yönetimi.");
     const buyer = html.split('id="ureticiler"')[1].split("</section>")[0];
-    for (const phrase of ["OEM’e teslim tarihi", "hat duruşu", "IATF 16949 sertifikası"]) {
+    for (const phrase of ["Müşterine teslim tarihi", "hat duruşu", "Fason ve kritik tedarikçilerin sertifikalarını"]) {
       expect(buyer).toContain(phrase);
     }
   });
@@ -99,7 +99,9 @@ describe("public landing page", () => {
     const html = render();
     expect(html).toContain("Örnek şirket: günlük duruş bedeli 240.000 TL");
     expect(html).toContain("1.440.000 TL");
-    expect(html).toContain(">0 TL<");
+    expect(html).toContain("Duruş ve ek nakliye");
+    expect(html).toContain(">1.800 TL<");
+    expect(html).toContain("Ek nakliye 1.800 TL tutuyor.");
     expect(html).toContain("38.200 TL");
     expect(html).toContain("22–23 Ara · %95 yetişme olasılığı");
     expect(html).toContain("Olası tasarruf 1.438.200 TL");
@@ -135,7 +137,7 @@ describe("public landing page", () => {
     });
     expect(example.supplier).toBe(best.supplierName);
     expect(example.waitCost).toBe(formatTry(baseline!.expectedDowntimeCostTry));
-    expect(example.backupCost).toBe(formatTry(best.expectedDowntimeCostTry));
+    expect(example.backupCost).toBe(formatTry(best.expectedDowntimeCostTry + best.freight.costTry));
     // The pre-maliyet checkout still uses distance alone. The public snapshot
     // targets the route-history model already on main.
     if ("minRouteDeliveries" in leadTimeConfig) {

@@ -23,7 +23,7 @@ export const messages = {
   hint: "Yeni gelişmeleri burada göreceksin.",
   refresh: "Yenile", unread: (count: number) => `${count} okunmamış uyarı`,
   error: "Uyarılar yüklenemedi.", back: "Tümünü göster", missing: "Bu kayıt artık listede yok.",
-  request: "Talep", risk: "Sipariş riski", dispute: "İtiraz", plan: "B planı bul",
+  request: "Talep", risk: "Sipariş riski", dispute: "İtiraz", plan: "Alternatif bul",
   needed: "İhtiyaç", sent: "Gönderim", dispatch: "Sevk", expected: "Beklenen teslimat",
   confirmed: "Onaylandı", partial: "Kısmen onaylandı", declined: "Reddedildi",
 };

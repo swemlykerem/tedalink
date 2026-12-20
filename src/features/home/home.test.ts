@@ -19,7 +19,7 @@ it("counts nonempty categories once in catalog order and links each filter", () 
     { category: "heat-treatment" }, { category: "packaging" }, { category: "packaging" },
   ])).toEqual([
     { category: "packaging", label: "Ambalaj", count: 2, href: "/malzemeler?kategori=packaging" },
-    { category: "heat-treatment", label: "Isıl işlem (fason)", count: 1, href: "/malzemeler?kategori=heat-treatment" },
+    { category: "heat-treatment", label: "Yıkama (fason)", count: 1, href: "/malzemeler?kategori=heat-treatment" },
   ]);
 });
 

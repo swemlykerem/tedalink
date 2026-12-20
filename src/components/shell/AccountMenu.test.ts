@@ -27,7 +27,7 @@ it("shows only a nonempty sector from the signed-in buyer's settings", () => {
     });
     return renderToStaticMarkup(createElement(BuyerSector, { companyId: "c1" }));
   }
-  expect(render("c1", "Otomotiv yan sanayi")).toContain("Otomotiv yan sanayi");
+  expect(render("c1", "Tekstil")).toContain("Tekstil");
   expect(render("c1", "Ambalaj")).toContain("Ambalaj");
   expect(render("c1", "  ")).toBe("");
   expect(render("c2", "Ambalaj")).toBe("");

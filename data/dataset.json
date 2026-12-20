@@ -4,8 +4,8 @@
   "companies": [
     {
       "id": "c1",
-      "name": "Nilüfer Metal Parça A.Ş.",
-      "sector": "Otomotiv yan sanayi",
+      "name": "Nilüfer Tekstil A.Ş.",
+      "sector": "Tekstil",
       "location": {
         "city": "Bursa",
         "lat": 40.1885,
@@ -15,8 +15,8 @@
     },
     {
       "id": "c2",
-      "name": "Dişliyaka Pres A.Ş.",
-      "sector": "Metal parça",
+      "name": "Dişliyaka Konfeksiyon A.Ş.",
+      "sector": "Hazır giyim",
       "location": {
         "city": "Gebze",
         "lat": 40.8027,
@@ -26,8 +26,8 @@
     },
     {
       "id": "c3",
-      "name": "Yaykıran Kalıp A.Ş.",
-      "sector": "Otomotiv yan sanayi",
+      "name": "Yaykıran Örme A.Ş.",
+      "sector": "Tekstil",
       "location": {
         "city": "Adapazarı",
         "lat": 40.7569,
@@ -37,8 +37,8 @@
     },
     {
       "id": "c4",
-      "name": "Spilova Plastik A.Ş.",
-      "sector": "Plastik parça",
+      "name": "Spilova Denim A.Ş.",
+      "sector": "Hazır giyim",
       "location": {
         "city": "Manisa",
         "lat": 38.6191,
@@ -56,8 +56,8 @@
         "lat": 40.1904,
         "lon": 29.0582,
         "trustProfile": {
-          "sectors": "Otomotiv, gıda ve e-ticaret",
-          "about": "Baskılı ve baskısız oluklu mukavva kutular üretiyoruz.",
+          "sectors": "Tekstil, gıda ve e-ticaret",
+          "about": "Giyim ürünlerinin sevkiyatı için baskılı ve baskısız oluklu koli üretiyoruz.",
           "contactName": "Duru Akpınarlı",
           "contactRole": "Kalite sorumlusu",
           "capacity": "Haftada 15.000 koli",
@@ -111,8 +111,8 @@
         "lat": 40.0806,
         "lon": 29.5097,
         "trustProfile": {
-          "sectors": "Otomotiv, gıda ve e-ticaret",
-          "about": "Baskılı ve baskısız oluklu mukavva kutular üretiyoruz.",
+          "sectors": "Tekstil, gıda ve e-ticaret",
+          "about": "Giyim ürünlerinin sevkiyatı için baskılı ve baskısız oluklu koli üretiyoruz.",
           "contactName": "İpek Çınarlı",
           "contactRole": "Kalite müdürü",
           "capacity": "Haftada 13.500 koli",
@@ -174,8 +174,8 @@
         "lat": 40.8155,
         "lon": 29.3892,
         "trustProfile": {
-          "sectors": "Otomotiv, gıda ve e-ticaret",
-          "about": "Baskılı ve baskısız oluklu mukavva kutular üretiyoruz.",
+          "sectors": "Tekstil, gıda ve e-ticaret",
+          "about": "Giyim ürünlerinin sevkiyatı için baskılı ve baskısız oluklu koli üretiyoruz.",
           "contactName": "Kuzey Ardıçlı",
           "contactRole": "Kalite sorumlusu",
           "capacity": "Haftada 16.500 koli",
@@ -227,8 +227,8 @@
         "lat": 40.7337,
         "lon": 30.4,
         "trustProfile": {
-          "sectors": "Otomotiv, gıda ve e-ticaret",
-          "about": "Baskılı ve baskısız oluklu mukavva kutular üretiyoruz.",
+          "sectors": "Tekstil, gıda ve e-ticaret",
+          "about": "Giyim ürünlerinin sevkiyatı için baskılı ve baskısız oluklu koli üretiyoruz.",
           "contactName": "Berrin Maviova",
           "contactRole": "Kalite müdürü",
           "capacity": "Haftada 21.000 koli",
@@ -281,8 +281,8 @@
         "lat": 38.4237,
         "lon": 27.1428,
         "trustProfile": {
-          "sectors": "Otomotiv, gıda ve e-ticaret",
-          "about": "Baskılı ve baskısız oluklu mukavva kutular üretiyoruz.",
+          "sectors": "Tekstil, gıda ve e-ticaret",
+          "about": "Giyim ürünlerinin sevkiyatı için baskılı ve baskısız oluklu koli üretiyoruz.",
           "contactName": "Cem Işıktepe",
           "contactRole": "Kalite sorumlusu",
           "capacity": "Haftada 10.500 koli",
@@ -335,8 +335,8 @@
         "lat": 39.7767,
         "lon": 30.5206,
         "trustProfile": {
-          "sectors": "Otomotiv, gıda ve e-ticaret",
-          "about": "Baskılı ve baskısız oluklu mukavva kutular üretiyoruz.",
+          "sectors": "Tekstil, gıda ve e-ticaret",
+          "about": "Giyim ürünlerinin sevkiyatı için baskılı ve baskısız oluklu koli üretiyoruz.",
           "contactName": "Nil Yazgülü",
           "contactRole": "Kalite müdürü",
           "capacity": "Haftada 6.000 koli",
@@ -383,14 +383,14 @@
     },
     {
       "id": "s-bursa-kaplama",
-      "name": "Bursa Kaplama",
+      "name": "Bursa Boyahane",
       "location": {
         "city": "Bursa",
         "lat": 40.1861,
         "lon": 29.0634,
         "trustProfile": {
-          "sectors": "Otomotiv ve beyaz eşya",
-          "about": "Metal parçalara çinko-nikel kaplama ve pasivasyon uyguluyoruz.",
+          "sectors": "Hazır giyim ve ev tekstili",
+          "about": "Hazır giyim ve ev tekstili için pamuklu kumaşlara reaktif boyama yapıyoruz.",
           "contactName": "Ege Tunçdal",
           "contactRole": "Kalite sorumlusu",
           "capacity": "Haftada 5.400 kg",
@@ -418,13 +418,13 @@
           "verifiedBy": "Platform"
         },
         {
-          "kind": "IATF 16949",
+          "kind": "GOTS",
           "expiresOn": "2027-09-30",
           "source": "declared",
           "id": "s-bursa-kaplama-1",
           "issuer": "Anadolu Belgelendirme",
           "validFrom": "2024-09-30",
-          "number": "AB-IATF16949-2024-31061"
+          "number": "AB-GOTS-2024-31061"
         },
         {
           "kind": "ISO 14001",
@@ -447,14 +447,14 @@
     },
     {
       "id": "s-izmit-yuzey",
-      "name": "İzmit Yüzey",
+      "name": "İzmit Boya Terbiye",
       "location": {
         "city": "İzmit",
         "lat": 40.7654,
         "lon": 29.9408,
         "trustProfile": {
-          "sectors": "Otomotiv ve beyaz eşya",
-          "about": "Metal parçalara çinko-nikel kaplama ve pasivasyon uyguluyoruz.",
+          "sectors": "Hazır giyim ve ev tekstili",
+          "about": "Hazır giyim ve ev tekstili için pamuklu kumaşlara reaktif boyama yapıyoruz.",
           "contactName": "Buse Sazaklı",
           "contactRole": "Kalite müdürü",
           "capacity": "Haftada 4.800 kg",
@@ -482,13 +482,13 @@
           "verifiedBy": "Platform"
         },
         {
-          "kind": "IATF 16949",
+          "kind": "GOTS",
           "expiresOn": "2028-05-05",
           "source": "verified",
           "id": "s-izmit-yuzey-1",
           "issuer": "Marmara Sertifikasyon",
           "validFrom": "2025-05-05",
-          "number": "MS-IATF16949-2025-31071",
+          "number": "MS-GOTS-2025-31071",
           "verifiedOn": "2025-05-12",
           "verifiedBy": "Platform"
         },
@@ -513,14 +513,14 @@
     },
     {
       "id": "s-manisa-galvaniz",
-      "name": "Manisa Galvaniz",
+      "name": "Manisa Boyahane",
       "location": {
         "city": "Manisa",
         "lat": 38.648,
         "lon": 27.3772,
         "trustProfile": {
-          "sectors": "Otomotiv ve beyaz eşya",
-          "about": "Metal parçalara çinko-nikel kaplama ve pasivasyon uyguluyoruz.",
+          "sectors": "Hazır giyim ve ev tekstili",
+          "about": "Hazır giyim ve ev tekstili için pamuklu kumaşlara reaktif boyama yapıyoruz.",
           "contactName": "Baran Akgölge",
           "contactRole": "Kalite sorumlusu",
           "capacity": "Haftada 7.200 kg",
@@ -545,13 +545,13 @@
           "number": "MS-ISO9001-2024-31080"
         },
         {
-          "kind": "IATF 16949",
+          "kind": "GOTS",
           "expiresOn": "2027-08-30",
           "source": "verified",
           "id": "s-manisa-galvaniz-1",
           "issuer": "Anadolu Belgelendirme",
           "validFrom": "2024-08-30",
-          "number": "AB-IATF16949-2024-31081",
+          "number": "AB-GOTS-2024-31081",
           "verifiedOn": "2024-09-06",
           "verifiedBy": "Platform"
         },
@@ -576,14 +576,14 @@
     },
     {
       "id": "s-erginova-yuzey",
-      "name": "Erginova Yüzey İşlem",
+      "name": "Erginova Terbiye",
       "location": {
         "city": "Bilecik",
         "lat": 40.1451,
         "lon": 29.9799,
         "trustProfile": {
-          "sectors": "Otomotiv ve beyaz eşya",
-          "about": "Metal parçalara çinko-nikel kaplama ve pasivasyon uyguluyoruz.",
+          "sectors": "Hazır giyim ve ev tekstili",
+          "about": "Hazır giyim ve ev tekstili için pamuklu kumaşlara reaktif boyama yapıyoruz.",
           "contactName": "Ece Dökümen",
           "contactRole": "Kalite müdürü",
           "capacity": "Haftada 6.000 kg",
@@ -611,13 +611,13 @@
           "verifiedBy": "Platform"
         },
         {
-          "kind": "IATF 16949",
+          "kind": "GOTS",
           "expiresOn": "2027-07-12",
           "source": "verified",
           "id": "s-erginova-yuzey-1",
           "issuer": "Marmara Sertifikasyon",
           "validFrom": "2024-07-12",
-          "number": "MS-IATF16949-2024-31091",
+          "number": "MS-GOTS-2024-31091",
           "verifiedOn": "2024-07-19",
           "verifiedBy": "Platform"
         },
@@ -640,14 +640,14 @@
     },
     {
       "id": "s-yivkent",
-      "name": "Yivkent Bağlantı",
+      "name": "Yivkent Aksesuar",
       "location": {
         "city": "Çorlu",
         "lat": 41.1592,
         "lon": 27.8,
         "trustProfile": {
-          "sectors": "Makine ve otomotiv",
-          "about": "Soğuk dövme ile civata ve somun üretiyoruz.",
+          "sectors": "Hazır giyim ve denim",
+          "about": "Kot ceket ve pantolonlar için metal düğme ve fermuar üretiyoruz.",
           "contactName": "Deniz Uralca",
           "contactRole": "Kalite sorumlusu",
           "capacity": "Haftada 270.000 adet",
@@ -675,13 +675,13 @@
           "verifiedBy": "Platform"
         },
         {
-          "kind": "IATF 16949",
+          "kind": "GOTS",
           "expiresOn": "2028-02-09",
           "source": "declared",
           "id": "s-yivkent-1",
           "issuer": "Anadolu Belgelendirme",
           "validFrom": "2025-02-09",
-          "number": "AB-IATF16949-2025-31101"
+          "number": "AB-GOTS-2025-31101"
         }
       ],
       "zone": "Çorlu 1. OSB",
@@ -693,14 +693,14 @@
     },
     {
       "id": "s-sikiyiv",
-      "name": "Sıkıyiv Metal",
+      "name": "Sıkıyiv Düğme",
       "location": {
         "city": "Konya",
         "lat": 37.8746,
         "lon": 32.4932,
         "trustProfile": {
-          "sectors": "Makine ve otomotiv",
-          "about": "Soğuk dövme ile civata ve somun üretiyoruz.",
+          "sectors": "Hazır giyim ve denim",
+          "about": "Kot ceket ve pantolonlar için metal düğme ve fermuar üretiyoruz.",
           "contactName": "Aylin Gürçelik",
           "contactRole": "Kalite müdürü",
           "capacity": "Haftada 195.000 adet",
@@ -729,13 +729,13 @@
           "verifiedBy": "Platform"
         },
         {
-          "kind": "IATF 16949",
+          "kind": "GOTS",
           "expiresOn": "2027-10-03",
           "source": "verified",
           "id": "s-sikiyiv-1",
           "issuer": "Marmara Sertifikasyon",
           "validFrom": "2024-10-03",
-          "number": "MS-IATF16949-2024-31111",
+          "number": "MS-GOTS-2024-31111",
           "verifiedOn": "2024-10-10",
           "verifiedBy": "Platform"
         }
@@ -749,17 +749,17 @@
     },
     {
       "id": "s-kivrilim",
-      "name": "Kıvrılım Sanayi Malzemeleri",
+      "name": "Kıvrılım Tekstil Malzemeleri",
       "location": {
         "city": "Düzce",
         "lat": 40.8438,
         "lon": 31.1565,
         "trustProfile": {
-          "sectors": "Metal işleme ve ambalaj",
-          "about": "Üretim hatlarına sarf ve ambalaj malzemesi sağlıyoruz.",
+          "sectors": "Tekstil ve ambalaj",
+          "about": "Tekstil fabrikalarına yumuşatıcı, dikiş ipliği, streç film ve palet sağlıyoruz.",
           "contactName": "Özge Erikdal",
           "contactRole": "Kalite sorumlusu",
-          "capacity": "Haftada 2.700 lt kesme sıvısı",
+          "capacity": "Haftada 2.700 lt yumuşatıcı",
           "openToVisits": false
         }
       },
@@ -799,11 +799,11 @@
         "lat": 41.0082,
         "lon": 28.9784,
         "trustProfile": {
-          "sectors": "Metal işleme ve ambalaj",
-          "about": "Üretim hatlarına sarf ve ambalaj malzemesi sağlıyoruz.",
+          "sectors": "Tekstil ve ambalaj",
+          "about": "Tekstil fabrikalarına yumuşatıcı, dikiş ipliği, streç film ve palet sağlıyoruz.",
           "contactName": "Efe Kırlangıçlı",
           "contactRole": "Kalite müdürü",
-          "capacity": "Haftada 3.300 lt kesme sıvısı",
+          "capacity": "Haftada 3.300 lt yumuşatıcı",
           "openToVisits": false
         }
       },
@@ -854,8 +854,8 @@
         "lat": 39.9334,
         "lon": 32.8597,
         "trustProfile": {
-          "sectors": "Makine ve bakım",
-          "about": "Bakım ekiplerine rulman seçimi ve tedariğinde destek veriyoruz.",
+          "sectors": "Tekstil makineleri ve bakım",
+          "about": "Dokuma ve örme makineleri için rulman seçimi ve tedarikinde bakım ekiplerine destek veriyoruz.",
           "contactName": "Seda Yayçın",
           "contactRole": "Kalite sorumlusu",
           "capacity": "Haftada 1.200 rulman",
@@ -895,8 +895,8 @@
         "lat": 40.785,
         "lon": 29.4835,
         "trustProfile": {
-          "sectors": "Makine ve bakım",
-          "about": "Bakım ekiplerine rulman seçimi ve tedariğinde destek veriyoruz.",
+          "sectors": "Tekstil makineleri ve bakım",
+          "about": "Dokuma ve örme makineleri için rulman seçimi ve tedarikinde bakım ekiplerine destek veriyoruz.",
           "contactName": "Umut Karasöğüt",
           "contactRole": "Kalite müdürü",
           "capacity": "Haftada 780 rulman",
@@ -933,14 +933,14 @@
     },
     {
       "id": "s-tavyaka",
-      "name": "Tavyaka Isıl İşlem",
+      "name": "Tavyaka Yıkama",
       "location": {
         "city": "Balıkesir",
         "lat": 39.6484,
         "lon": 27.8826,
         "trustProfile": {
-          "sectors": "Otomotiv ve makine",
-          "about": "Çelik parçalar için ıslah ve menevişleme yapıyoruz.",
+          "sectors": "Denim ve hazır giyim",
+          "about": "Kot ceket ve pantolonlara taş yıkama uyguluyoruz.",
           "contactName": "Ekin Baharova",
           "contactRole": "Kalite sorumlusu",
           "capacity": "Haftada 7.500 kg",
@@ -968,13 +968,13 @@
           "verifiedBy": "Platform"
         },
         {
-          "kind": "IATF 16949",
+          "kind": "GOTS",
           "expiresOn": "2027-08-02",
           "source": "declared",
           "id": "s-tavyaka-1",
           "issuer": "Anadolu Belgelendirme",
           "validFrom": "2024-08-02",
-          "number": "AB-IATF16949-2024-31161"
+          "number": "AB-GOTS-2024-31161"
         },
         {
           "kind": "ISO 14001",
@@ -997,14 +997,14 @@
     },
     {
       "id": "s-korvadi",
-      "name": "Korvadi Isıl İşlem",
+      "name": "Korvadi Yıkama",
       "location": {
         "city": "Adapazarı",
         "lat": 40.7014,
         "lon": 30.4257,
         "trustProfile": {
-          "sectors": "Otomotiv ve makine",
-          "about": "Çelik parçalar için ıslah ve menevişleme yapıyoruz.",
+          "sectors": "Denim ve hazır giyim",
+          "about": "Kot ceket ve pantolonlara taş yıkama uyguluyoruz.",
           "contactName": "Onur Özdemirli",
           "contactRole": "Kalite müdürü",
           "capacity": "Haftada 7.800 kg",
@@ -1030,13 +1030,13 @@
           "number": "AB-ISO9001-2024-31170"
         },
         {
-          "kind": "IATF 16949",
+          "kind": "GOTS",
           "expiresOn": "2027-02-08",
           "source": "verified",
           "id": "s-korvadi-1",
           "issuer": "Marmara Sertifikasyon",
           "validFrom": "2024-02-08",
-          "number": "MS-IATF16949-2024-31171",
+          "number": "MS-GOTS-2024-31171",
           "verifiedOn": "2024-02-15",
           "verifiedBy": "Platform"
         },
@@ -1097,7 +1097,7 @@
     },
     {
       "id": "m-civata",
-      "name": "Civata M8x25 DIN 933 8.8",
+      "name": "Metal düğme 17 mm",
       "category": "fasteners",
       "unit": "adet",
       "unitWeightKg": 0.015,
@@ -1110,7 +1110,7 @@
     },
     {
       "id": "m-somun",
-      "name": "Somun M8 DIN 934",
+      "name": "Fermuar 18 cm",
       "category": "fasteners",
       "unit": "adet",
       "unitWeightKg": 0.005,
@@ -1122,7 +1122,7 @@
     },
     {
       "id": "m-yag",
-      "name": "Bor yağı (kesme sıvısı)",
+      "name": "Yumuşatıcı (silikon bazlı)",
       "category": "consumables",
       "unit": "lt",
       "unitWeightKg": 1,
@@ -1131,7 +1131,7 @@
     },
     {
       "id": "m-tel",
-      "name": "Kaynak teli SG2 1,0 mm",
+      "name": "Dikiş ipliği (polyester)",
       "category": "consumables",
       "unit": "kg",
       "unitWeightKg": 1,
@@ -1149,7 +1149,7 @@
     },
     {
       "id": "m-kaplama",
-      "name": "Çinko-nikel kaplama (fason)",
+      "name": "Kumaş boyama (fason)",
       "category": "coating",
       "unit": "kg",
       "unitWeightKg": 1,
@@ -1161,7 +1161,7 @@
     },
     {
       "id": "m-isil",
-      "name": "Islah ısıl işlemi (fason)",
+      "name": "Denim yıkama (fason)",
       "category": "heat-treatment",
       "unit": "kg",
       "unitWeightKg": 1,
@@ -1488,14 +1488,14 @@
     {
       "id": "p-ayak",
       "companyId": "c1",
-      "name": "Montaj ayağı",
+      "name": "Kot ceket",
       "unit": "adet",
       "createdAt": "2026-12-20"
     },
     {
       "id": "p-plaka",
       "companyId": "c1",
-      "name": "Bağlantı plakası",
+      "name": "Kot pantolon",
       "unit": "adet",
       "createdAt": "2026-12-20"
     }
@@ -25367,7 +25367,7 @@
       "id": "d-3",
       "supplierId": "s-manisa-galvaniz",
       "orderId": "po-1066",
-      "text": "Kaplama partisini zamanında teslim ettik. Giriş kaydını kontrol eder misiniz?",
+      "text": "Boyanan kumaşları zamanında teslim ettik. Giriş kaydını kontrol eder misiniz?",
       "status": "rejected",
       "createdAt": "2026-11-25"
     },
@@ -25375,7 +25375,7 @@
       "id": "d-4",
       "supplierId": "s-yivkent",
       "orderId": "po-498",
-      "text": "Somunlar cuma günü depoya ulaştı. Teslim tutanağındaki tarihi esas alır mısınız?",
+      "text": "Fermuarlar cuma günü depoya ulaştı. Teslim tutanağındaki tarihi esas alır mısınız?",
       "status": "rejected",
       "createdAt": "2026-11-30"
     },
@@ -25383,7 +25383,7 @@
       "id": "d-5",
       "supplierId": "s-korvadi",
       "orderId": "po-1102",
-      "text": "Isıl işlem sonrası tartımda palet darası iki kez düşülmüş olabilir.",
+      "text": "Denim yıkama sonrası tartımda palet darası iki kez düşülmüş olabilir.",
       "status": "rejected",
       "createdAt": "2026-12-01"
     },
@@ -25391,7 +25391,7 @@
       "id": "d-6",
       "supplierId": "s-erginova-yuzey",
       "orderId": "po-841",
-      "text": "Son kaplama sepeti ayrı tartıldı. İkinci tartım fişini de kontrol eder misiniz?",
+      "text": "Son boyalı kumaş topu ayrı tartıldı. İkinci tartım fişini de kontrol eder misiniz?",
       "status": "open",
       "createdAt": "2026-12-15"
     },
@@ -25399,7 +25399,7 @@
       "id": "d-7",
       "supplierId": "s-yivkent",
       "orderId": "po-710",
-      "text": "Civata sayısı irsaliyeyle uyuşmuyor. Son kutuyu tekrar sayar mısınız?",
+      "text": "Düğme sayısı irsaliyeyle uyuşmuyor. Son kutuyu tekrar sayar mısınız?",
       "status": "open",
       "createdAt": "2026-12-18"
     }

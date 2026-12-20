@@ -46,7 +46,7 @@ function NeedSearch() {
         type="submit"
         className="mr-1 inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        B planı bul
+        Alternatif bul
         <ArrowRight aria-hidden className="size-4" />
       </button>
     </form>

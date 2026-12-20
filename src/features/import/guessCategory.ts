@@ -2,10 +2,11 @@ import type { MaterialCategory } from "@/domain/types";
 
 const rules: readonly [MaterialCategory, readonly string[]][] = [
   ["packaging", ["koli", "kutu", "karton", "ambalaj", "streç", "film", "palet", "bant", "köşebent", "kenar koruyucu", "tabla"]],
-  ["fasteners", ["civata", "cıvata", "somun", "vida", "pul", "rondela", "perçin", "saplama"]],
+  ["fasteners", ["düğme", "fermuar", "çıtçıt", "civata", "cıvata", "somun", "vida", "pul", "rondela", "perçin", "saplama"]],
+  ["consumables", ["iplik", "ipliği", "yumuşatıcı"]],
   ["spare-parts", ["rulman", "kayış", "conta", "keçe", "yatak", "dişli", "filtre"]],
-  ["coating", ["kaplama", "galvaniz", "boya", "eloksal"]],
-  ["heat-treatment", ["ısıl işlem", "sertleştirme", "tavlama", "ıslah"]],
+  ["coating", ["boyama", "boyahane", "terbiye", "kaplama", "galvaniz", "boya", "eloksal"]],
+  ["heat-treatment", ["yıkama", "ısıl işlem", "sertleştirme", "tavlama", "ıslah"]],
 ];
 
 export function guessCategory(name: string): MaterialCategory {
