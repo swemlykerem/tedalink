@@ -1,0 +1,67 @@
+import type { RecommendResponse } from "@/lib/api-types";
+
+const boxExample = "23 Aralık'a kadar 2.000 oluklu koli lazım, ana tedarikçi bu hafta gönderemiyor";
+const missingLabels: Record<RecommendResponse["missing"][number], string> = {
+  material: "malzeme", qty: "miktar", neededBy: "tarih",
+};
+
+export const messages = {
+  planCount: (all: number, truePlans: number) =>
+    `Listede ${all} firma var, gerçek B planı ${truePlans}`,
+  stock: (days: string, date: string) => `Stok ${days} yeter; malzeme gelmezse hat ${date} günü durur.`,
+  title: "B Planı Asistanı",
+  subtitle: "İhtiyacını yaz ve alternatif tedarikçileri karşılaştır.",
+  need: "Neye ihtiyacın var?",
+  placeholder: `Örn. ${boxExample}`,
+  examples: [
+    { label: "Oluklu koli", text: boxExample },
+    { label: "Çinko-nikel kaplama", text: "Gelecek hafta perşembeye 800 kg çinko-nikel kaplama lazım" },
+  ],
+  examplesLabel: "Örnekler",
+  network: "Ağdaki tedarikçileri de göster",
+  suggest: "B planı bul",
+  loading: "B planı hazırlanıyor…",
+  retry: "Tekrar dene",
+  loadError: "Malzemeler yüklenemedi.",
+  recommendError: "B planı hazırlanamadı.",
+  understood: "Anladığım ihtiyaç",
+  material: "Malzeme",
+  choose: "Malzeme seç",
+  quantity: "Miktar",
+  date: "Tarih",
+  excluded: "Hariç",
+  removeExclusion: "Tedarikçiyi yeniden dahil et",
+  parsedAi: "Claude okudu",
+  parsedRules: "Kural tabanlı okundu",
+  recalculate: "Yeniden hesapla",
+  missing: (fields: RecommendResponse["missing"]) =>
+    `Eksik alanları doldur: ${fields.map((key) => missingLabels[key]).join(", ")}.`,
+  changed: "Yeni ihtiyacına göre adayları görmek için yeniden hesapla.",
+  edit: "İhtiyacı düzenle",
+  noCandidates: "Uygun tedarikçi bulunamadı",
+  tryAgain: "İhtiyacını değiştir veya ağdaki tedarikçileri de göster.",
+  saving: "Olası kazanç",
+  cheaper: "Beklemek daha ucuz",
+  equal: "Beklemekle aynı maliyet",
+  comparison: (supplier: string, wait: string, plan: string) =>
+    `${supplier} beklenirse ${wait}, en iyi alternatif ${plan}.`,
+  alternatives: "Alternatifler",
+  waitCost: "Beklemenin bedeli",
+  planCost: "B planının bedeli",
+  withMaterial: "malzeme dahil",
+  costNote: "Duruş riski ve ek nakliye; malzeme fiyatı hariç.",
+  difference: "duruş ve nakliye farkı",
+  waiting: "beklenirse",
+  delay: "gecikme",
+  risk: "duruş riski",
+  with: "ile",
+  timely: "zamanında",
+  quoteRequired: "Teklif gerekli",
+  expected: "beklenen toplam",
+  rationale: "Bu önerinin nedeni",
+  writtenAi: "Claude ile yazıldı",
+  template: "Şablon açıklama",
+  others: "Diğer adaylar",
+  how: "Nasıl hesaplandı?",
+  method: "Sıralamada önce onay ve kapasiteye, sonra beklenen toplam maliyete bakılır. Toplam, malzeme, nakliye ve beklenen duruş maliyetlerini içerir. Fiyatı bilinmeyen teklifler sıralanırken bilinen en yüksek malzeme maliyeti esas alınır. Yapay zekâ yalnızca cümleni okur ve açıklamayı yazar.",
+};

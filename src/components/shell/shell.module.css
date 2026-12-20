@@ -1,0 +1,4 @@
+/* Both the basket and offer cards render the supplier link unconditionally. */
+.realCompany a[href^="/demo/gecis?"] {
+  display: none;
+}

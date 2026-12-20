@@ -1,0 +1,2 @@
+ALTER TABLE "capacity" ADD COLUMN "confirmed_for_company_id" text;--> statement-breakpoint
+ALTER TABLE "capacity" ADD CONSTRAINT "capacity_confirmed_for_company_id_companies_id_fk" FOREIGN KEY ("confirmed_for_company_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;

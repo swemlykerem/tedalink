@@ -1,0 +1,93 @@
+{
+  "password": "DemoPortal-2026",
+  "accounts": [
+    {
+      "id": "c1",
+      "email": "alici@nilufer.example"
+    },
+    {
+      "id": "c2",
+      "email": "alici@disliyaka.example"
+    },
+    {
+      "id": "c3",
+      "email": "alici@yaykiran.example"
+    },
+    {
+      "id": "c4",
+      "email": "alici@spilova.example"
+    },
+    {
+      "id": "s-marmara-koli",
+      "email": "marmara@tedarikci.example"
+    },
+    {
+      "id": "s-inegol-ambalaj",
+      "email": "inegol@tedarikci.example"
+    },
+    {
+      "id": "s-gebze-oluklu",
+      "email": "gebze@tedarikci.example"
+    },
+    {
+      "id": "s-sakarya-karton",
+      "email": "sakarya@tedarikci.example"
+    },
+    {
+      "id": "s-izmir-paket",
+      "email": "izmir@tedarikci.example"
+    },
+    {
+      "id": "s-eskisehir-ambalaj",
+      "email": "eskisehir@tedarikci.example"
+    },
+    {
+      "id": "s-bursa-kaplama",
+      "email": "bursa@tedarikci.example"
+    },
+    {
+      "id": "s-izmit-yuzey",
+      "email": "izmit@tedarikci.example"
+    },
+    {
+      "id": "s-manisa-galvaniz",
+      "email": "manisa@tedarikci.example"
+    },
+    {
+      "id": "s-erginova-yuzey",
+      "email": "erginova@tedarikci.example"
+    },
+    {
+      "id": "s-yivkent",
+      "email": "yivkent@tedarikci.example"
+    },
+    {
+      "id": "s-sikiyiv",
+      "email": "sikiyiv@tedarikci.example"
+    },
+    {
+      "id": "s-kivrilim",
+      "email": "kivrilim@tedarikci.example"
+    },
+    {
+      "id": "s-demiryel",
+      "email": "demiryel@tedarikci.example"
+    },
+    {
+      "id": "s-doneriz",
+      "email": "doneriz@tedarikci.example"
+    },
+    {
+      "id": "s-yatakova",
+      "email": "yatakova@tedarikci.example"
+    },
+    {
+      "id": "s-tavyaka",
+      "email": "tavyaka@tedarikci.example"
+    },
+    {
+      "id": "s-korvadi",
+      "email": "korvadi@tedarikci.example"
+    }
+  ]
+}

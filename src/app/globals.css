@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+/*
+ * Visual language: a quiet, monochrome editorial base (white space, letter-spaced capitals,
+ * thin rules) with one navy accent kept for actions and counts that need attention.
+ */
+@theme inline {
+  --font-sans: var(--font-poppins), "Segoe UI", Arial, system-ui, sans-serif;
+  --font-display: var(--font-poppins-bold), "Segoe UI", Arial, system-ui, sans-serif;
+}
+
+@theme {
+  --color-ink: #141414;
+  --color-muted: #6b6b6b;
+  --color-line: #e7e5e2;
+  --color-paper: #f7f6f4;
+  --color-accent: #000080; /* navy (was blue): white text on it passes AAA */
+  --color-accent-dark: #00005a;
+  --color-accent-soft: #e8e8f6; /* a light navy tint, still visible on the paper colour */
+  /* Softer corners: fields and buttons 12px, cards 20px, large panels 24px; badges are pills. */
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
+}
+
+body {
+  color: var(--color-ink);
+}
+
+::selection {
+  background: var(--color-accent-soft);
+}
+
+/* The side panel slides in once when opened; with reduced motion it only fades. */
+@keyframes panel-in {
+  from { opacity: 0; translate: 24px 0; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+.panel-in { animation: fade-in 150ms ease-out both; }
+@media (prefers-reduced-motion: no-preference) {
+  .panel-in { animation: panel-in 300ms cubic-bezier(0.2, 0, 0, 1) both; }
+}
+
+/* A faint drafting grid with a soft navy light in the corner, for the home banner. */
+.banner-grid {
+  background-image:
+    radial-gradient(60% 80% at 88% 20%, color-mix(in srgb, var(--color-accent-soft) 90%, transparent), transparent 70%),
+    linear-gradient(to right, color-mix(in srgb, var(--color-ink) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-ink) 5%, transparent) 1px, transparent 1px);
+  background-size: auto, 32px 32px, 32px 32px;
+  background-position: 0 0, -1px -1px, -1px -1px;
+}
+
+/* One-time entrance for content that appears after a request: fade, slight lift and blur. */
+@keyframes enter-up {
+  from { opacity: 0; translate: 0 12px; filter: blur(4px); }
+}
+.enter-up { animation: fade-in 150ms ease-out both; }
+@media (prefers-reduced-motion: no-preference) {
+  .enter-up { animation: enter-up 300ms ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .transition-\[scale\] { transition: none; }
+}
+
+/* A confirming icon arrives once: from small, blurred and clear to full size. */
+@keyframes icon-pop {
+  from { opacity: 0; scale: 0.25; filter: blur(4px); }
+}
+.icon-pop { animation: fade-in 150ms ease-out both; }
+
+/* A count that changed grows a little and settles. */
+@keyframes count-bump {
+  from { scale: 1.35; }
+}
+
+/* Three dots while the assistant writes; with reduced motion they stay still. */
+@keyframes typing {
+  0%, 60%, 100% { opacity: 0.3; translate: 0 0; }
+  30% { opacity: 1; translate: 0 -3px; }
+}
+.typing-dots > span {
+  width: 6px; height: 6px; border-radius: 9999px; background: currentColor; opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .icon-pop { animation: icon-pop 300ms cubic-bezier(0.2, 0, 0, 1) both; }
+  .count-bump { animation: count-bump 300ms cubic-bezier(0.2, 0, 0, 1); }
+  .typing-dots > span { animation: typing 1s ease-in-out infinite; }
+  .typing-dots > span:nth-child(2) { animation-delay: 150ms; }
+  .typing-dots > span:nth-child(3) { animation-delay: 300ms; }
+}
+
+/* landing: start */
+.landing-width {
+  width: min(72rem, 100% - clamp(2rem, 8vw, 6rem));
+  margin-inline: auto;
+}
+
+.landing :is(main, section)[id] {
+  scroll-margin-top: 6.5rem;
+}
+
+.landing-title {
+  font: 700 clamp(2rem, 4vw, 3.25rem)/1.12 var(--font-poppins-bold), sans-serif;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.landing-label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+@media (width < 40rem) {
+  .landing-brand > span > span:first-child { font-size: clamp(15px, 5vw, 21px); }
+  .landing-brand > span > span:last-child { font-size: 10px; }
+}
+
+.landing-wall {
+  --tile: clamp(6.75rem, 12vw, 11rem);
+  --gap: clamp(0.625rem, 1.1vw, 1rem);
+  display: grid;
+  grid-template-columns: 100%;
+  justify-items: center;
+  gap: var(--gap);
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+
+.landing-track {
+  display: flex;
+  gap: var(--gap);
+  width: max-content;
+}
+
+.landing-track + .landing-track {
+  position: relative;
+  left: calc((var(--tile) + var(--gap)) / 2);
+}
+
+@keyframes landing-drift {
+  from { transform: translateX(calc(var(--tile) * -1)); }
+  to { transform: translateX(var(--tile)); }
+}
+
+@keyframes landing-enter {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-track { animation: landing-drift 32s ease-in-out infinite alternate; }
+  .landing-track + .landing-track { animation-direction: alternate-reverse; }
+  .landing-wall[data-paused="true"] .landing-track { animation-play-state: paused; }
+  .landing-enter { animation: landing-enter 340ms ease-out; }
+}
+
+/* The example score is a still illustration, including before hydration. */
+.landing progress + div > div {
+  scale: none !important;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+/* landing: end */

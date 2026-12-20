@@ -1,0 +1,24 @@
+name: check
+
+# Runs typecheck, lint and the whole Vitest suite on every push and pull request.
+# The tests use an in-memory database and no API key, so no secrets are needed here.
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
